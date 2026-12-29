@@ -358,7 +358,12 @@ async function homeVideos(cat){
     if(!next)break;
   }
   const seen=store.get('seen',[]); // urutan: paling baru tampil ada di belakang
-  return shuffle([...all.values()]).sort((a,b)=>seen.indexOf(a.id)-seen.indexOf(b.id));
+  const fresh=(a,b)=>seen.indexOf(a.id)-seen.indexOf(b.id);
+  const pop=shuffle([...all.values()]).sort(fresh);
+  if(cat)return pop;
+  const mine=(await fromSubs()).sort(fresh),ids=new Set(mine.map(v=>v.id)),rest=pop.filter(v=>!ids.has(v.id));
+  // selang-seling: channel yang diikuti dan video populer
+  return Array.from({length:Math.max(mine.length,rest.length)},(_,i)=>[mine[i],rest[i]]).flat().filter(Boolean);
 }
 const markSeen=a=>{const ids=a.map(v=>v.id);store.set('seen',[...store.get('seen',[]).filter(id=>!ids.includes(id)),...ids].slice(-200))};
 
@@ -441,6 +446,28 @@ const OP=(()=>{
  return{stop,open(all,n){if(!box)build();save();list=all.slice();i=n;full();load(n);icons()}};
 })();
 
+// Impor subscriptions.csv dari Google Takeout
+async function importSubs(file){
+ if(!file)return;
+ const have=new Set(follows().map(c=>c.id));
+ const ids=[...new Set((await file.text()).match(/UC[\w-]{22}/g)||[])].filter(id=>!have.has(id)).slice(0,150-have.size);
+ if(!ids.length)return toast('Tidak ada channel baru di file ini');
+ toast('Mengimpor '+ids.length+' channel…');
+ try{
+  const add=[];
+  for(let i=0;i<ids.length;i+=50){
+   const d=await api('channels',{part:'snippet',id:ids.slice(i,i+50).join(','),maxResults:50},0);
+   (d.items||[]).forEach(c=>add.push({id:c.id,name:c.snippet.title,thumb:c.snippet.thumbnails?.default?.url||'',seen:{}}));
+  }
+  store.set('follow',[...follows(),...add]);toast(add.length+' channel diimpor');route();
+ }catch(e){toast(e.message)}
+}
+// Video terbaru dari 10 channel acak yang diikuti, untuk beranda
+async function fromSubs(){
+ const res=await Promise.allSettled(shuffle([...follows()]).slice(0,10).map(c=>api('playlistItems',{part:'contentDetails',playlistId:'UU'+c.id.slice(2),maxResults:3},60)));
+ try{return shuffle(await byIds(res.flatMap(r=>r.status==='fulfilled'?r.value.items.map(i=>i.contentDetails.videoId):[])))}catch{return[]}
+}
+
 /* ---------- Halaman ---------- */
 const pages={
  async ''(cat=''){
@@ -470,9 +497,10 @@ const pages={
  async subs(sel){
   const t=token,all=follows(),one=all.find(c=>c.id===sel);
   const face=(c,on)=>`<a class="face${on?' on':''}" data-id="${esc(c.id)}" href="#/subs/${on?'':esc(c.id)}"><span><img src="${esc(c.thumb)}" alt=""></span><small>${esc(c.name)}</small></a>`;
-  $('#view').innerHTML=head('Subscription','<a class="chip" href="#/following">Kelola</a>')+(all.length?`<div class="faces">${all.map(c=>face(c,c.id===sel)).join('')}</div>`:'')+`<div class="row" style="margin:12px 0"><a class="btn" href="#/shorts">${ic('smartphone')}Shorts</a><a class="btn" href="#/yt-playlists">${ic('list-video')}Playlist YouTube</a></div><div id="subs">${all.length?skel():empty('tv','Belum mengikuti channel. Buka video, lalu tekan “Ikuti”.')}</div>`;
-  if(!all.length)return;
-  const res=await Promise.allSettled(all.map(c=>api('playlistItems',{part:'contentDetails',playlistId:'UU'+c.id.slice(2),maxResults:8},10)));
+  $('#view').innerHTML=head('Subscription',`<div class="row"><label class="chip">${ic('upload')}Impor YouTube<input type="file" id="impsub" accept=".csv,text/csv,text/comma-separated-values" hidden></label><a class="chip" href="#/following">Kelola</a></div>`)+(all.length?`<div class="faces">${all.map(c=>face(c,c.id===sel)).join('')}</div>`:'')+`<div class="row" style="margin:12px 0"><a class="btn" href="#/shorts">${ic('smartphone')}Shorts</a><a class="btn" href="#/yt-playlists">${ic('list-video')}Playlist YouTube</a></div><div id="subs">${all.length?skel():empty('tv','Belum mengikuti channel. Buka video, lalu tekan “Ikuti”.')}</div>`;
+  $('#impsub').onchange=e=>importSubs(e.target.files[0]);
+  if(!all.length){icons();return}
+  const res=await Promise.allSettled(all.map(c=>api('playlistItems',{part:'contentDetails',playlistId:'UU'+c.id.slice(2),maxResults:all.length>30?3:8},30)));
   if(t!==token)return;
   const ids=res.flatMap(r=>r.status==='fulfilled'?r.value.items.map(i=>i.contentDetails.videoId):[]);
   if(!ids.length&&res[0].status==='rejected')throw res[0].reason;
@@ -701,7 +729,7 @@ async function uploads(ch){
 }
 async function follow(chId){
   if(isFollow(chId)){store.set('follow',follows().filter(c=>c.id!==chId));toast('Berhenti mengikuti');return}
-  if(follows().length>=30)return toast('Maksimal 30 channel');
+  if(follows().length>=150)return toast('Maksimal 150 channel');
   try{
     const c=(await api('channels',{part:'snippet',id:chId},1440)).items[0];if(!c)return toast('Channel tidak ditemukan');
     const vids=await uploads(chId);
@@ -722,15 +750,16 @@ async function check(manual){
   if(checking||!store.get('key','')||!follows().length)return;
   if(!manual&&Date.now()-store.get('checked',0)<10*6e4)return;
   checking=true;store.set('checked',Date.now());
-  try{for(const c of follows()){
+  try{const fl=follows(),at=store.get('ci',0)%fl.length;store.set('ci',at+15);
+    for(const c of [...fl.slice(at),...fl.slice(0,at)].slice(0,15)){
     const vids=await uploads(c.id),all=follows(),me=all.find(x=>x.id===c.id);if(!me)continue;
-    const found=[];
+    const found=[],first=!Object.keys(me.seen).length; // impor baru: jangan banjiri notifikasi
     vids.slice().reverse().forEach(v=>{const was=me.seen[v.id];
       if(v.live==='live'){if(was!=='live')found.push([v,true]);me.seen[v.id]='live'}
       else if(v.live==='upcoming')me.seen[v.id]='soon';
       else{if(!was||was==='soon')found.push([v,false]);me.seen[v.id]='done'}});
     me.seen=Object.fromEntries(Object.entries(me.seen).slice(-60));
-    store.set('follow',all);found.forEach(f=>addNote(...f));
+    store.set('follow',all);found.filter(f=>!first||f[1]).forEach(f=>addNote(...f));
   }if(manual)toast('Sudah diperiksa')}
   catch(e){if(manual)toast(e.message)}
   finally{checking=false}
