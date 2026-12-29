@@ -169,13 +169,36 @@ body.watching .tabs{display:none}
 .stack:before{content:"";position:absolute;left:10px;right:10px;top:-7px;height:6px;border-radius:8px 8px 0 0;background:var(--mu);opacity:.4}
 .stack img{width:100%;height:100%;object-fit:cover;border-radius:12px}
 .badge-ic{position:absolute;right:6px;bottom:6px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#000a;color:#fff}.badge-ic svg{width:16px;height:16px}
-#ov{width:100%;max-height:60vh;background:#000;border-radius:12px;margin-top:12px}
-.orow{display:flex;gap:8px;align-items:center;margin-top:10px}.orow .btn{flex:1;min-width:0}.orow .btn span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#ov{width:100%;max-height:60vh;background:#000;border-radius:12px;margin-bottom:12px}
+.olist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px 14px}
+.ocard{display:block;min-width:0}.oth{position:relative;display:grid;place-items:center;aspect-ratio:16/9;background:#000;color:#fff;border-radius:12px;overflow:hidden}
+.oth img{width:100%;height:100%;object-fit:cover}.oth em{position:absolute;right:8px;bottom:8px;background:#000c;font:600 12px/1.6 sans-serif;padding:0 6px;border-radius:4px}.oth em:empty{display:none}
+.ometa{display:flex;gap:10px;margin-top:10px}.ometa i{display:grid;place-items:center;flex:0 0 36px;height:36px;border-radius:50%;background:var(--cd)}
+.ometa>span{min-width:0}.ometa b,.ometa small{display:block;overflow-wrap:anywhere}
 .faces{display:flex;gap:14px;overflow-x:auto;padding:4px 2px}.face{flex:0 0 68px;text-align:center}
 .face span{position:relative;display:block;width:64px;height:64px;margin:auto;border-radius:50%;border:3px solid transparent}
 .face img{width:100%;height:100%;border-radius:50%;object-fit:cover}.face small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .face.on span{border-color:var(--p)}.face.live span{border-color:#e5203a}
 .face.live span:after{content:"LIVE";position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);background:#e5203a;color:#fff;font:700 9px/1.6 sans-serif;padding:0 5px;border-radius:4px}
+#op{position:fixed;inset:0;z-index:100;background:#000;color:#fff}#op[hidden]{display:none}
+#op video{width:100%;height:100%;object-fit:contain}
+#op button{display:grid;place-items:center;min-width:42px;height:42px;border:0;border-radius:30px;background:#0009;color:#fff;font:600 13px sans-serif}
+#op button:disabled{opacity:.35}
+.ot,.oc,.ob{position:absolute;left:0;right:0;display:flex;align-items:center;gap:8px;padding:12px}
+.ot{top:0}.ot b{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.oc{top:50%;transform:translateY(-50%);justify-content:center;gap:6px;padding:4px}
+.ob{bottom:0;font-size:12px}.ob input{flex:1;min-width:0;accent-color:#f03}
+#op.bare .ot,#op.bare .oc,#op.bare .ob{display:none}
+#op.mini{inset:auto 10px calc(86px + env(safe-area-inset-bottom)) 10px;height:72px;display:flex;align-items:center;background:var(--cd);color:var(--tx);border:1px solid var(--ln);border-radius:12px;overflow:hidden}
+#op.mini video{width:124px;flex:none}#op.mini .ot{position:static;flex:1;min-width:0;padding:0 8px}
+#op.mini .ot [data-a="mini"],#op.mini .oc button:not([data-a="play"]),#op.mini .ob{display:none}
+#op.mini .oc{position:static;transform:none;order:-1;margin-left:auto;padding:0}
+#op.mini .oc{order:0}#op.mini .ot button{order:2}#op.mini button{background:none;color:var(--tx)}
+#op.mini .oc{position:absolute;left:auto;right:52px;top:15px}#op.mini .ot{padding-right:52px}#op.mini .ot [data-a="stop"]{position:absolute;right:6px;top:15px}
+#op.mini .ot b{font-size:13px;margin-right:46px}
+body.has-mini #resume{display:none}body.has-mini{padding-bottom:170px!important}
+@media(min-width:761px){#op.mini{left:auto;width:380px;bottom:16px}}
+.oth{width:100%;border:0;padding:0}.ometa>span{flex:1}
 </style>
 </head>
 <body>
@@ -349,6 +372,75 @@ function idb(mode,run){return new Promise((ok,no)=>{
  o.onsuccess=()=>{const db=o.result,tx=db.transaction('files',mode),q=run(tx.objectStore('files'));tx.oncomplete=()=>{db.close();ok(q.result)};tx.onabort=tx.onerror=()=>{db.close();no(tx.error)}};
 })}
 
+// Ambil satu gambar dan durasi dari file video
+function snap(blob){return new Promise(done=>{
+ const v=document.createElement('video'),url=URL.createObjectURL(blob);
+ const end=thumb=>{clearTimeout(wait);const dur=isFinite(v.duration)?v.duration:0;v.removeAttribute('src');v.load();URL.revokeObjectURL(url);done({thumb,dur})};
+ const wait=setTimeout(()=>end(''),8000);
+ v.muted=true;v.playsInline=true;v.preload='auto';
+ v.onerror=()=>end('');
+ v.onloadeddata=()=>{v.currentTime=Math.min(1,v.duration/4||0)+.01};
+ v.onseeked=()=>{try{const c=document.createElement('canvas');c.width=480;c.height=270;const k=Math.min(480/v.videoWidth,270/v.videoHeight),w=v.videoWidth*k,h=v.videoHeight*k,x=c.getContext('2d');x.fillRect(0,0,480,270);x.drawImage(v,(480-w)/2,(270-h)/2,w,h);end(c.toDataURL('image/jpeg',.7))}catch{end('')}};
+ v.src=url;
+})}
+
+const noExt=n=>n.replace(/\.\w{2,4}$/,'');
+const patch=(id,data)=>idb('readwrite',o=>{const q=o.get(id);q.onsuccess=()=>q.result&&o.put({...q.result,...data});return q}).catch(()=>{});
+
+/* ---------- Player offline: layar penuh dan mini ---------- */
+const OP=(()=>{
+ let box,el,list=[],i=0,hide;
+ const q=c=>box.querySelector(c);
+ const btn=(a,label,inner)=>`<button data-a="${a}" aria-label="${label}">${inner}</button>`;
+ function build(){
+  box=document.createElement('div');box.id='op';box.hidden=true;
+  box.innerHTML=`<video playsinline></video><div class="ot">${btn('mini','Tutup',ic('chevron-down'))}<b></b>${btn('stop','Hentikan',ic('x'))}</div>
+  <div class="oc">${btn('prev','Video sebelumnya',ic('skip-back'))}${btn('-60','Mundur 1 menit','−1m')}${btn('-10','Mundur 10 detik','−10d')}${btn('play','Putar atau jeda',ic('pause'))}${btn('10','Maju 10 detik','+10d')}${btn('60','Maju 1 menit','+1m')}${btn('next','Video berikutnya',ic('skip-forward'))}</div>
+  <div class="ob"><span></span><input type="range" min="0" step="any" value="0" aria-label="Posisi video"><span></span></div>`;
+  document.body.append(box);el=q('video');
+  const [now,total]=box.querySelectorAll('.ob span'),bar=q('input');
+  el.onloadedmetadata=()=>{const v=list[i];bar.max=el.duration;total.textContent=clock(el.duration);if(v.pos>5&&v.pos<el.duration-5)el.currentTime=v.pos};
+  el.ontimeupdate=()=>{bar.value=el.currentTime;now.textContent=clock(el.currentTime)};
+  el.onplay=el.onpause=()=>{q('[data-a="play"]').innerHTML=ic(el.paused?'play':'pause');icons();if(el.paused)save();wake()};
+  el.onended=()=>{save();if(i<list.length-1)load(i+1)};
+  bar.oninput=()=>{el.currentTime=+bar.value;wake()};
+  box.onclick=e=>{
+   const a=e.target.closest('[data-a]')?.dataset.a;
+   if(box.classList.contains('mini')){if(a==='stop')stop();else if(a==='play')toggle();else full();return}
+   if(!a){if(e.target===el){box.classList.toggle('bare');if(!box.classList.contains('bare'))wake()}return}
+   if(a==='mini')mini();else if(a==='stop')stop();else if(a==='play')toggle();
+   else if(a==='prev')load(i-1);else if(a==='next')load(i+1);
+   else el.currentTime=Math.min(el.duration||0,Math.max(0,el.currentTime+ +a));
+   wake();
+  };
+  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&!box.hidden)mini()});
+ }
+ const toggle=()=>el.paused?el.play():el.pause();
+ function wake(){clearTimeout(hide);box.classList.remove('bare');hide=setTimeout(()=>{if(!el.paused)box.classList.add('bare')},3500)}
+ function save(){const v=list[i];if(!v||!el.duration)return;v.pos=el.currentTime>el.duration-3?0:el.currentTime;patch(v.id,{pos:v.pos})}
+ function load(n){
+  if(n<0||n>=list.length)return;
+  save();i=n;el.removeAttribute('src');URL.revokeObjectURL(offUrl);offUrl=URL.createObjectURL(list[i].blob);
+  el.src=offUrl;el.play().catch(()=>{});q('b').textContent=noExt(list[i].name);
+  q('[data-a="prev"]').disabled=!i;q('[data-a="next"]').disabled=i===list.length-1;
+ }
+ function full(){
+  box.classList.remove('mini');document.body.classList.remove('has-mini');box.hidden=false;
+  if(!document.fullscreenElement)box.requestFullscreen?.().then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{});
+  wake();
+ }
+ function mini(){
+  box.classList.add('mini');box.classList.remove('bare');document.body.classList.add('has-mini');
+  screen.orientation?.unlock?.();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+ }
+ function stop(){
+  if(!box||box.hidden)return;
+  save();el.pause();box.hidden=true;list=[];el.removeAttribute('src');el.load();
+  document.body.classList.remove('has-mini');screen.orientation?.unlock?.();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+ }
+ return{stop,open(all,n){if(!box)build();save();list=all.slice();i=n;full();load(n);icons()}};
+})();
+
 /* ---------- Halaman ---------- */
 const pages={
  async ''(cat=''){
@@ -474,25 +566,31 @@ const pages={
  continue(){const c=unfinished();$('#view').innerHTML=head('Lanjutkan menonton')+(c.length?grid(c):empty('play','Tidak ada tontonan tertunda.'))},
  async offline(){
   const t=token;
-  $('#view').innerHTML=head('Video offline',`<label class="btn pri">${ic('plus')}Tambah video<input type="file" id="addv" accept="video/*" multiple hidden></label>`)+'<p class="muted">Pilih video dari HP. Salinannya disimpan di VIDORA dan bisa diputar tanpa internet.</p><video id="ov" controls playsinline hidden></video><div id="olist"></div>';
-  icons();
-  const draw=async()=>{
-   const all=await idb('readonly',o=>o.getAll());if(t!==token)return;
-   $('#olist').innerHTML=all.length?all.map(v=>`<div class="orow"><button class="btn" data-play="${v.id}">${ic('play')}<span>${esc(v.name)}</span></button><small class="muted">${(v.blob.size/1048576).toFixed(1)} MB</small><button class="round" data-rm="${v.id}" aria-label="Hapus">${ic('trash-2')}</button></div>`).join(''):empty('download','Belum ada video offline.');
-   icons();
-   $('#olist').onclick=async e=>{
-    const p=e.target.closest('[data-play]'),r=e.target.closest('[data-rm]'),el=$('#ov');
-    if(p){const v=all.find(x=>x.id===+p.dataset.play);URL.revokeObjectURL(offUrl);offUrl=URL.createObjectURL(v.blob);el.src=offUrl;el.hidden=false;el.play().catch(()=>{});el.scrollIntoView({block:'center'})}
-    if(r&&confirm('Hapus video ini dari VIDORA?')){await idb('readwrite',o=>o.delete(+r.dataset.rm));el.pause();el.removeAttribute('src');el.hidden=true;draw()}
-   };
-  };
+  const all=await idb('readonly',o=>o.getAll());if(t!==token)return;
+  all.reverse();
+  const card=v=>`<article class="ocard" data-v="${v.id}"><button class="oth" data-play aria-label="Putar ${esc(v.name)}">${v.thumb?`<img src="${v.thumb}" alt="">`:ic('play')}<em>${v.dur?clock(v.dur):''}</em></button><div class="ometa"><span data-play><b>${esc(noExt(v.name))}</b><small class="muted">${(v.blob.size/1048576).toFixed(1)} MB · Video offline</small></span><button class="round" data-ren aria-label="Ganti nama">${ic('pencil')}</button><button class="round" data-del aria-label="Hapus">${ic('trash-2')}</button></div></article>`;
+  $('#view').innerHTML=head('Video offline',`<label class="btn pri">${ic('plus')}Tambah video<input type="file" id="addv" accept="video/*" multiple hidden></label>`)+(all.length?`<div class="olist" id="ol">${all.map(card).join('')}</div>`:empty('download','Belum ada video offline. Tekan “Tambah video” untuk memilih dari HP.'));
   $('#addv').onchange=async e=>{
-   navigator.storage?.persist?.();
+   navigator.storage?.persist?.();toast('Menyimpan…');
    try{for(const f of e.target.files)await idb('readwrite',o=>o.add({name:f.name,blob:f}));toast('Video disimpan')}
    catch{toast('Gagal menyimpan. Penyimpanan mungkin penuh.')}
-   e.target.value='';if(t===token)draw();
+   if(t===token)route();
   };
-  await draw();
+  if($('#ol'))$('#ol').onclick=async e=>{
+   const v=all.find(x=>x.id===+e.target.closest('[data-v]')?.dataset.v);if(!v)return;
+   if(e.target.closest('[data-play]')){OP.open(all,all.indexOf(v));return}
+   if(e.target.closest('[data-ren]')){const n=prompt('Nama baru',v.name)?.trim();if(n){await patch(v.id,{name:n});route()}}
+   if(e.target.closest('[data-del]')&&confirm('Hapus video ini dari VIDORA?')){OP.stop();await idb('readwrite',o=>o.delete(v.id));route()}
+  };
+  icons();
+  for(const v of all){ // buat thumbnail yang belum ada
+   if(t!==token)return;
+   if(v.thumb!==undefined)continue;
+   Object.assign(v,await snap(v.blob));
+   await patch(v.id,{thumb:v.thumb,dur:v.dur});
+   const th=$(`[data-v="${v.id}"] .oth`);
+   if(th){th.innerHTML=(v.thumb?`<img src="${v.thumb}" alt="">`:ic('play'))+`<em>${v.dur?clock(v.dur):''}</em>`;icons()}
+  }
  },
  favorites(){$('#view').innerHTML=head('Favorit')+(favs().length?grid(favs(),{rm:'unfav'}):empty('heart','Belum ada favorit. Tekan “Suka” di halaman tonton.'))},
  history(){$('#view').innerHTML=head('Riwayat tontonan',hist().length?'<button class="btn" data-act="clrh">Bersihkan</button>':'')+(hist().length?grid(hist(),{rm:'unhist'}):empty('history','Riwayat masih kosong.'))},
@@ -734,7 +832,7 @@ function route(){
  if(player){const m=player.getVideoData?.().video_id;if(m)progress(m);player.destroy?.();player=null}
  const[page='',...args]=location.hash.slice(2).split('/');
  const fn=Object.hasOwn(pages,page)?page:'';
- resumeBar(fn);badge();
+ resumeBar(fn);badge();if(fn==='watch')OP.stop();
  store.set('last',fn==='watch'?location.hash:'');
  document.body.classList.toggle('watching',fn==='watch');closeSug();
  const active=['search','watch','channel'].includes(fn)?null:({history:'library',favorites:'library',playlists:'library',continue:'library',offline:'library',about:'settings',shorts:'subs','yt-playlists':'subs','yt-playlist':'subs'}[fn]??fn);

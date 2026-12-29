@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vidora-shell-v13';
+const CACHE_NAME = 'vidora-shell-v15';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', 'https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js'];
 
 self.addEventListener('install', event => {
