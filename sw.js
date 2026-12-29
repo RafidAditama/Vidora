@@ -1,5 +1,5 @@
-const CACHE_NAME = 'vidora-shell-v10';
-const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE_NAME = 'vidora-shell-v12';
+const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', 'https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
@@ -16,6 +16,8 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const req = event.request;
   const url = new URL(req.url);
+
+  if (req.url === 'https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js') { event.respondWith(caches.match(req.url).then(c => c || fetch(req))); return; }
 
   // Never cache YouTube API/player requests or requests containing API credentials.
   if (url.origin !== self.location.origin || req.method !== 'GET') return;
