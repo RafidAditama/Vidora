@@ -159,8 +159,11 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 body.watching .tabs{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.strip{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px}.strip a{flex:0 0 150px}.strip img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px}
-.strip b,.strip small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px}
+.hstrip{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.hstrip>a{flex:0 0 160px;width:160px;min-width:0}
+.hstrip img{display:block;width:160px;height:90px;object-fit:cover;border-radius:10px}
+.hstrip b,.hstrip small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px}
+.hstrip b{margin-top:6px}
 .folder{display:flex;gap:16px;align-items:center;margin-top:18px}.folder b,.folder small{display:block}
 .stack{position:relative;flex:0 0 140px;aspect-ratio:16/9;border-radius:12px;background:var(--cd);border:1px solid var(--ln)}
 .stack:before{content:"";position:absolute;left:10px;right:10px;top:-7px;height:6px;border-radius:8px 8px 0 0;background:var(--mu);opacity:.4}
@@ -465,7 +468,7 @@ const pages={
  library(){
   const h=hist(),f=favs(),c=unfinished(),pl=lists();
   const folder=(href,icon,name,sub,v)=>`<a class="folder" href="${href}"><span class="stack">${v?`<img src="${esc(v.thumb)}" alt="">`:''}<i class="badge-ic">${ic(icon)}</i></span><span><b>${name}</b><small class="muted">${sub}</small></span></a>`;
-  $('#view').innerHTML=`<section>${head('Histori','<a class="chip" href="#/history">Lihat semua</a>')}${h.length?`<div class="strip">${h.slice(0,10).map(v=>`<a href="${link(v.id)}"><img src="${esc(v.thumb)}" alt=""><b>${esc(v.title)}</b><small class="muted">${esc(v.channel)}</small></a>`).join('')}</div>`:empty('history','Riwayat masih kosong.')}</section>
+  $('#view').innerHTML=`<section>${head('Histori','<a class="chip" href="#/history">Lihat semua</a>')}${h.length?`<div class="hstrip">${h.slice(0,10).map(v=>`<a href="${link(v.id)}"><img src="${esc(v.thumb)}" alt=""><b>${esc(v.title)}</b><small class="muted">${esc(v.channel)}</small></a>`).join('')}</div>`:empty('history','Riwayat masih kosong.')}</section>
   <section>${head('Koleksi')}${folder('#/continue','play','Lanjutkan menonton',c.length+' video',c[0])}${folder('#/favorites','heart','Favorit',f.length+' video',f[0])}${folder('#/history','history','Riwayat',h.length+' video',h[0])}${folder('#/offline','download','Video offline','File dari HP Anda')}${folder('#/playlists','list-video','Playlist',pl.length+' playlist',pl[0]?.items[0])}</section>`;
  },
  continue(){const c=unfinished();$('#view').innerHTML=head('Lanjutkan menonton')+(c.length?grid(c):empty('play','Tidak ada tontonan tertunda.'))},
