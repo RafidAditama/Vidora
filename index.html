@@ -193,7 +193,7 @@ const store={get(k,d){try{const v=localStorage.getItem('vd_'+k);return v?JSON.pa
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;t.setAttribute('role','status');document.body.append(t);setTimeout(()=>t.remove(),2200)}
 
 const CATS=[['','Semua','compass'],['10','Musik','music'],['20','Gaming','gamepad-2'],['1','Film','clapperboard'],['24','Hiburan','party-popper'],['25','Berita','newspaper'],['17','Olahraga','trophy'],['28','Teknologi','cpu'],['27','Edukasi','graduation-cap'],['23','Komedi','laugh']];
-const NAV=[['','Home','house'],['explore','Explore','compass'],['trending','Trending','flame'],['library','Library','library'],['following','Diikuti','bell'],['settings','Pengaturan','settings']];
+const NAV=[['','Home','house'],['explore','Explore','compass'],['library','Library','library'],['settings','Pengaturan','settings']];
 const cache={};      // metadata video yang sudah dimuat (id -> video)
 let token=0,player=null,timer=null;
 
@@ -259,6 +259,8 @@ const find=id=>[...favs(),...hist(),...lists().flatMap(p=>p.items)].find(v=>v.id
 const num=n=>n==null?'':new Intl.NumberFormat('id',{notation:'compact'}).format(+n)+' x ditonton';
 const ago=d=>{if(!d)return'';const s=(Date.now()-new Date(d))/1000;for(const[n,l]of[[31536e3,'tahun'],[2592e3,'bulan'],[86400,'hari'],[3600,'jam'],[60,'menit']])if(s>=n)return`${Math.floor(s/n)} ${l} lalu`;return'baru saja'};
 const dur=x=>{const m=/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(x||'');if(!x||!m)return'';const[,d=0,h=0,mi=0,s=0]=m,H=+d*24+ +h;return(H?H+':'+String(mi).padStart(2,'0'):mi)+':'+String(s).padStart(2,'0')};
+// Shorts dikenali dari durasi (maks. 3 menit); API YouTube tidak menandainya
+const isShort=v=>{const m=/^PT(?:(\d+)M)?(?:(\d+)S)?$/.exec(v.dur||'');if(!m||v.live!=='none')return false;const t=+(m[1]||0)*60+ +(m[2]||0);return t>0&&t<=180};
 const link=(id,pl)=>`#/watch/${encodeURIComponent(id)}${pl?'/'+pl:''}`;
 function card(v,o={}){
   const h=hist().find(x=>x.id===v.id),pct=h&&h.len?Math.min(100,h.pos/h.len*100):0;
@@ -308,13 +310,25 @@ function recommender(v,id){
   };
 }
 
+/* ---------- Beranda yang selalu berganti ---------- */
+async function homeVideos(cat){
+  const all=new Map();let next;
+  for(let i=0;i<(cat?2:4);i++){
+    try{const r=await popular(cat,next);r.items.forEach(v=>all.set(v.id,v));next=r.next}catch(e){if(!all.size)throw e;break}
+    if(!next)break;
+  }
+  const seen=store.get('seen',[]); // urutan: paling baru tampil ada di belakang
+  return shuffle([...all.values()]).sort((a,b)=>seen.indexOf(a.id)-seen.indexOf(b.id));
+}
+const markSeen=a=>{const ids=a.map(v=>v.id);store.set('seen',[...store.get('seen',[]).filter(id=>!ids.includes(id)),...ids].slice(-200))};
+
 /* ---------- Halaman ---------- */
 const pages={
  async ''(cat=''){
   const view=$('#view'),t=token;
   const cont=hist().filter(h=>h.len&&h.pos/h.len<.95&&h.pos>10).slice(0,4);
   view.innerHTML=(store.get('key','')?'':noKey())+`<div class="dash"><aside>
-   <div class="panel">${head('<h3>🔥 Trending</h3>','<a class="chip" href="#/trending">Semua</a>')}<div id="side">${'<div class="sk" style="margin-bottom:10px"></div>'.repeat(2)}</div></div>
+   <div class="panel">${head('<h3>🔥 Populer</h3>')}<div id="side">${'<div class="sk" style="margin-bottom:10px"></div>'.repeat(2)}</div></div>
    <div class="panel">${head('<h3>Lanjutkan menonton</h3>')}${cont.length?cont.map(mini).join(''):'<p class="muted">Belum ada tontonan yang tertunda.</p>'}</div></aside>
    <div><div id="hero"></div><section>${head('Mungkin Anda suka',`<div class="row"><button class="chip" id="shufHome">${ic('refresh-cw')}Refresh</button><a class="chip" href="#/explore">Jelajahi</a></div>`)}<div id="feed"></div></section></div></div>`;
   if(!store.get('key','')){
@@ -322,34 +336,43 @@ const pages={
    $('#hero').innerHTML=`<div class="hero"><div class="in"><span class="chip">Tampilan contoh</span><h1>Your Personal Video Universe.</h1><p>Favorit, playlist, dan riwayat tersimpan di browser Anda.</p><a class="btn pri" href="#/settings">${ic('key-round')}Mulai</a></div></div>`;
    $('#feed').innerHTML=skel(4);return;
   }
-  try{const r=await popular('');if(t===token){$('#side').innerHTML=r.items.slice(5,8).map(v=>`<a class="tall" href="${link(v.id)}"><img src="${esc(v.thumb)}" alt=""><b>${v.live==='live'?'<span class="chip live lbl">LIVE</span>':''}${esc(v.title)}</b></a>`).join('');
-    const top=r.items.slice(0,5);let i=0;
-    const draw=()=>{const v=top[i];if(!v)return;$('#hero').innerHTML=`<div class="hero"><img src="https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/hqdefault.jpg" alt=""><div class="in">${v.live==='live'?liveChip(v):'<span class="chip">🔥 Sedang trending</span>'}<h1>${esc(v.title)}</h1><p>${esc(v.channel)} · ${num(v.views)}</p><div class="row"><a class="btn pri" href="${link(v.id)}">${ic('play')}Tonton</a><button class="btn" data-act="fav" data-id="${esc(v.id)}">${ic('heart')}Favorit</button><button class="btn" data-act="add" data-id="${esc(v.id)}" aria-label="Tambah ke playlist">${ic('ellipsis')}</button></div></div>
+  let list=[],fail;
+  $('#feed').innerHTML=skel();
+  try{list=await homeVideos(cat);if(t===token){markSeen(list.slice(0,8));$('#side').innerHTML=list.slice(5,8).map(v=>`<a class="tall" href="${link(v.id)}"><img src="${esc(v.thumb)}" alt=""><b>${v.live==='live'?'<span class="chip live lbl">LIVE</span>':''}${esc(v.title)}</b></a>`).join('');
+    const top=list.slice(0,5);let i=0;
+    const draw=()=>{const v=top[i];if(!v)return;$('#hero').innerHTML=`<div class="hero"><img src="https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/hqdefault.jpg" alt=""><div class="in">${v.live==='live'?liveChip(v):'<span class="chip">🔥 Sedang populer</span>'}<h1>${esc(v.title)}</h1><p>${esc(v.channel)} · ${num(v.views)}</p><div class="row"><a class="btn pri" href="${link(v.id)}">${ic('play')}Tonton</a><button class="btn" data-act="fav" data-id="${esc(v.id)}">${ic('heart')}Favorit</button><button class="btn" data-act="add" data-id="${esc(v.id)}" aria-label="Tambah ke playlist">${ic('ellipsis')}</button></div></div>
      <div class="arrows"><button id="prev" aria-label="Sebelumnya">${ic('chevron-left')}</button><button id="nxt" aria-label="Berikutnya">${ic('chevron-right')}</button></div></div>`;
      $('#prev').onclick=()=>{i=(i+top.length-1)%top.length;draw()};$('#nxt').onclick=()=>{i=(i+1)%top.length;draw()};icons()};draw()}
-  }catch(e){if(t===token)$('#side').innerHTML='<p class="muted">Trending belum bisa dimuat.</p>'}
-  let start,turn=0;
-  const showHome=()=>{const from=start;return feed($('#feed'),async p=>{const res=await popular(cat,p||from);if(!p)start=res.next;return turn?{...res,items:shuffle([...res.items])}:res})};
-  if(t===token){$('#shufHome').onclick=async()=>{turn++;token++;const mine=token,btn=$('#shufHome');btn.disabled=true;await showHome();if(mine===token)btn.disabled=false};await showHome()}
+  }catch(e){fail=e;if(t===token)$('#side').innerHTML='<p class="muted">Video populer belum bisa dimuat.</p>'}
+  if(t!==token)return;
+  $('#shufHome').onclick=()=>{token++;pages[''](cat)};
+  await feed($('#feed'),async p=>{if(fail)throw fail;const i=p||8,items=list.slice(i,i+24);markSeen(items.slice(0,12));return{items,next:i+24<list.length?i+24:undefined}});
  },
  async explore(cat){
   const c=CATS.find(x=>x[0]===cat&&cat);
   $('#view').innerHTML=head(c?'Explore · '+c[1]:'Explore')+`<section class="cats">${CATS.slice(1).map(([id,n,i])=>`<a href="#/explore/${id}">${ic(i)}${n}</a>`).join('')}</section>`+`<div class="row" style="margin:0 0 16px"><a class="btn" href="#/shorts">${ic('smartphone')}Shorts</a><a class="btn" href="#/yt-playlists">${ic('list-video')}Playlist YouTube</a></div>`+head(c?'Pilihan '+c[1]:'Populer sekarang')+'<div id="feed"></div>';
   await feed($('#feed'),p=>popular(c?cat:'',p));
  },
- async trending(cat=''){
-  $('#view').innerHTML=head('Trending',`<span class="muted">Wilayah ${esc(store.get('region','ID'))}</span>`)+'<div id="feed"></div>';
-  await feed($('#feed'),p=>popular(cat,p));
- },
- async search(q='',order='relevance',cat='',duration=''){
+ async search(q='',order='relevance',type='',duration=''){
   q=decodeURIComponent(q);$('#q').value=q;const e=encodeURIComponent(q);
   $('#view').innerHTML=head(`Hasil: “${esc(q)}”`,`<div class="row"><select class="field" id="order" aria-label="Urutkan"><option value="relevance">Relevansi</option><option value="date">Terbaru</option></select>
-   <select class="field" id="scat" aria-label="Kategori">${CATS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('')}</select>
+   <select class="field" id="stype" aria-label="Jenis video"><option value="">Semua</option><option value="video">Video</option><option value="shorts">Shorts</option></select>
    <select class="field" id="sdur" aria-label="Durasi"><option value="">Semua durasi</option><option value="short">Di bawah 4 menit</option><option value="medium">4–20 menit</option><option value="long">Di atas 20 menit</option></select></div>`)+'<div id="feed"></div>';
-  $('#order').value=order;$('#scat').value=cat;$('#sdur').value=duration;
-  const apply=()=>location.hash=`#/search/${e}/${$('#order').value}/${$('#scat').value}/${$('#sdur').value}`;
-  $('#order').onchange=$('#scat').onchange=$('#sdur').onchange=apply;
-  await feed($('#feed'),p=>search({q,order,videoCategoryId:cat,videoDuration:duration,pageToken:p}));
+  if(!['video','shorts'].includes(type))type='';
+  if(type==='shorts')duration='';
+  $('#order').value=order;$('#stype').value=type;$('#sdur').value=duration;$('#sdur').disabled=type==='shorts';
+  const apply=()=>location.hash=`#/search/${e}/${$('#order').value}/${$('#stype').value}/${$('#sdur').value}`;
+  $('#order').onchange=$('#stype').onchange=$('#sdur').onchange=apply;
+  await feed($('#feed'),async p=>{
+   const query={q:type==='shorts'?q+' #shorts':q,order,videoDuration:type==='shorts'?'short':duration};
+   let r,items=[],next=p;
+   for(let i=0;i<3;i++){ // halaman yang habis tersaring dilewati (maks. 3)
+    r=await search({...query,pageToken:next});next=r.next;
+    items=type?r.items.filter(v=>isShort(v)===(type==='shorts')):r.items;
+    if(items.length||!next)break;
+   }
+   return{items,next};
+  });
  },
  async watch(id,plId){
   const t=token,view=$('#view');
@@ -561,11 +584,12 @@ pages.following=()=>{
 /* ---------- Bar lanjut video ---------- */
 let hiddenResume='';
 function resumeBar(page){
-  const b=$('#resume'),h=hist().find(x=>x.len&&x.pos>10&&x.pos/x.len<.95);
+  const b=$('#resume'),h=hist()[0];
   const show=page!=='watch'&&h&&h.id!==hiddenResume;
   b.hidden=!show;document.body.classList.toggle('has-resume',!!show);
   if(!show)return;
-  b.innerHTML=`<img src="${esc(h.thumb)}" alt=""><div><small>Lanjutkan · sisa ${Math.ceil((h.len-h.pos)/60)} mnt</small><b>${esc(h.title)}</b></div><a class="round" href="${link(h.id)}" aria-label="Lanjutkan video">${ic('play')}</a><button class="icon" aria-label="Tutup">${ic('x')}</button><span class="bar" style="width:${h.pos/h.len*100}%"></span>`;
+  const cont=h.len&&h.pos>10&&h.pos/h.len<.95;
+  b.innerHTML=`<img src="${esc(h.thumb)}" alt=""><div><small>${cont?`Lanjutkan · sisa ${Math.ceil((h.len-h.pos)/60)} mnt`:'Tonton lagi'}</small><b>${esc(h.title)}</b></div><a class="round" href="${link(h.id)}" aria-label="${cont?'Lanjutkan video':'Tonton lagi'}">${ic(cont?'play':'rotate-ccw')}</a><button class="icon" aria-label="Tutup">${ic('x')}</button>${cont?`<span class="bar" style="width:${h.pos/h.len*100}%"></span>`:''}`;
   b.querySelector('button').onclick=()=>{hiddenResume=h.id;resumeBar(page)};
 }
 
@@ -648,8 +672,8 @@ function route(){
  document.body.classList.toggle('watching',fn==='watch');closeSug();
  const active=['search','watch','channel'].includes(fn)?null:({history:'library',favorites:'library',playlists:'library',about:'settings',shorts:'explore','yt-playlists':'explore','yt-playlist':'explore'}[fn]??fn);
  $('#rail').innerHTML=`<nav aria-label="Menu utama"><button class="tog" data-act="rail" aria-label="Buka/tutup menu">${ic('panel-left')}<span>Ciutkan</span></button>${NAV.map(n=>`<a href="#/${n[0]}" class="${n[0]===active?'on':''}" aria-label="${n[1]}" title="${n[1]}" ${n[0]===active?'aria-current="page"':''}>${ic(n[2])}<span>${n[1]}</span></a>`).join('')}</nav>`;
- const base=fn==='trending'?'trending':'',cur=fn===''||fn==='trending'?(args[0]||''):null;
- $('#tabs').innerHTML=CATS.map(c=>`<a class="tab ${cur===c[0]?'on':''}" href="#/${base?base+'/':c[0]?'/':''}${c[0]}">${c[1]}</a>`).join('');
+ const cur=fn===''?(args[0]||''):null;
+ $('#tabs').innerHTML=CATS.map(c=>`<a class="tab ${cur===c[0]?'on':''}" href="#/${c[0]?'/':''}${c[0]}">${c[1]}</a>`).join('');
  if(fn!=='search')$('#q').value='';
  window.scrollTo(0,0);
  Promise.resolve(pages[fn](...args)).catch(e=>{$('#view').innerHTML=errBox(e);icons()});
