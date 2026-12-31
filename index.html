@@ -748,7 +748,7 @@ const pages={
     const f=a=>(Array.isArray(a)?a:[]).filter(ok).map(clean);
     store.set('fav',f(d.fav));store.set('hist',f(d.hist));store.set('pl',(d.pl||[]).map((p,i)=>({id:'p'+Date.now()+i,name:String(p.name),items:f(p.items)})));store.set('later',f(d.later));store.set('hide',{v:(d.hide?.v||[]).filter(x=>/^[\w-]{11}$/.test(x)),c:(d.hide?.c||[]).filter(c=>c&&/^UC[\w-]{22}$/.test(c.id)).map(c=>({id:c.id,name:String(c.name)}))});store.set('follow',(d.follow||[]).filter(c=>c&&/^UC[\w-]{22}$/.test(c.id)).map(c=>({id:c.id,name:String(c.name),thumb:/^https:\/\/yt\d\.(ggpht|googleusercontent)\.com\//.test(c.thumb)?c.thumb:'',seen:{...c.seen}})));toast('Data dipulihkan')}catch{toast('File backup tidak valid')}};
  },
- about(){$('#view').innerHTML=head('Tentang VIDORA')+`<div class="panel"><p><b>VIDORA v21</b> — Your Personal Video Universe.</p><p class="muted" style="margin-top:8px">Aplikasi pribadi untuk menemukan dan menonton video lewat YouTube Data API v3 dan IFrame Player resmi. Tidak mengunduh atau mengekstrak video.</p></div>`}
+ about(){$('#view').innerHTML=head('Tentang VIDORA')+`<div class="panel"><p><b>VIDORA v22</b> — Your Personal Video Universe.</p><p class="muted" style="margin-top:8px">Aplikasi pribadi untuk menemukan dan menonton video lewat YouTube Data API v3 dan IFrame Player resmi. Tidak mengunduh atau mengekstrak video.</p></div>`}
 };
 const plCards=a=>`<div class="grid">${a.map(x=>`<article class="card"><a class="thumb" href="#/yt-playlist/${encodeURIComponent(x.id)}"><img src="${esc(x.thumb)}" alt="" loading="lazy"></a><div class="meta"><div><b>${esc(x.title)}</b><small>${esc(x.channel)}</small></div></div></article>`).join('')}</div>`;
 function playlistCards(){const l=lists();return l.length?`<div class="grid">${l.map(p=>`<article class="card"><a class="thumb" href="#/playlists/${p.id}">${p.items[0]?`<img src="${esc(p.items[0].thumb)}" alt="">`:''}<span class="chip dur">${p.items.length} video</span></a><div class="meta"><div><b>${esc(p.name)}</b></div></div></article>`).join('')}</div>`:empty('list-video','Belum ada playlist.')}
@@ -966,6 +966,10 @@ const P=(()=>{
     }};
 })();
 document.addEventListener('click',saveHomePos,true);
+// Tekan ikon Home atau logo: selalu kembali ke paling atas.
+document.addEventListener('click',e=>{if(!e.target.closest('#rail a[href="#/"],a.brand'))return;
+ store.set('homepos',{...store.get('homepos',{}),'':null});
+ if(['','#','#/'].includes(location.hash)){e.preventDefault();scrollTo({top:0,behavior:'smooth'})}},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){P.save();saveHomePos()}});
 addEventListener('pagehide',P.save);
 
