@@ -1,5 +1,5 @@
-const CACHE_NAME = 'vidora-shell-v20';
-const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', 'https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js'];
+const CACHE_NAME = 'vidora-shell-v21';
+const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192-v21.png', './icons/icon-512-v21.png', './icons/logo-v21.png', 'https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
