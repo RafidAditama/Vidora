@@ -425,6 +425,32 @@ dialog.csheet{padding:0 16px 24px}
 .cbox:not(.closed) .cm1>img{width:34px;height:34px}
 .cm1 b{font-size:12px;font-weight:500;color:var(--mu)}.cm1 small{display:flex;gap:6px;align-items:center}.cm1 small svg.lucide{width:15px;height:15px}
 .cbox #commentList article>div:last-child:not(.cm1){padding-left:44px}
+#pbox.noscreen.pw .fsb{display:none}
+#sfeed{position:fixed;top:0;bottom:0;left:0;right:0;z-index:30;background:#000;color:#fff}
+@media(min-width:761px){#sfeed{left:50%;right:auto;width:420px;transform:translateX(-50%)}}
+body.shorting :is(#resume,.win footer){display:none}
+.sbar{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 16px 24px;background:linear-gradient(rgba(0,0,0,.55),transparent);pointer-events:none}
+.sbar b{font:700 21px 'Plus Jakarta Sans',sans-serif}.sbar button{pointer-events:auto;color:#fff;padding:4px}.sbar svg.lucide{width:24px;height:24px}
+.slist{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}
+.smsg{height:100%;display:grid;place-items:center;padding:24px;text-align:center}
+.sslide{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
+.sposter{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.svid,.svid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+.sslide.playing .sposter{opacity:0}.svid{opacity:0}.sslide.playing .svid{opacity:1}
+.stap{position:absolute;inset:0;width:100%;color:#fff}
+.sicon,.smute{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.55);border-radius:40px;padding:16px}
+.sslide.stopped .sicon{display:block}.sslide.muted .smute{display:flex;gap:8px;align-items:center;padding:10px 16px;white-space:nowrap;top:18%}
+.sicon svg.lucide{width:30px;height:30px}
+.sside{position:absolute;right:8px;bottom:22px;z-index:2;display:grid;gap:18px;justify-items:center}
+.sside button{display:grid;justify-items:center;gap:4px;color:#fff;min-width:48px;text-shadow:0 1px 3px #000}
+.sside svg.lucide{width:30px;height:30px;filter:drop-shadow(0 1px 3px #000)}.sside small{font-size:12px}
+.sside button.on{color:var(--p)}.sside button.on svg{fill:currentColor}
+.sinfo{position:absolute;left:0;right:68px;bottom:16px;z-index:2;padding:0 14px;text-shadow:0 1px 3px #000}
+.swhom{display:flex;align-items:center;gap:10px;margin-bottom:8px}.swhom b{display:block;max-width:150px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.swhom .btn{flex:none;text-shadow:none;background:#fff;color:#111;border:0;padding:6px 16px}.swhom .btn svg{display:none}.swhom .btn.on{background:rgba(255,255,255,.22);color:#fff}
+.sinfo p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.sline{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.25);z-index:2}.sline i{display:block;height:100%;width:0;background:var(--p)}
+.scm{position:absolute;left:-9999px;top:0;color:var(--tx)}
 /* ========== Maskot ========== */
 .mascot{position:relative;display:inline-block;width:120px;border:0;padding:0;background:none;-webkit-tap-highlight-color:transparent}
 .mascot img{display:block;width:100%;transform-origin:50% 100%;animation:m-idle 3.6s ease-in-out infinite}
@@ -521,7 +547,7 @@ async function shortVideos(pageToken){
   const d=await api('search',{part:'snippet',type:'video',q:'#shorts',videoDuration:'short',maxResults:24,videoEmbeddable:'true',regionCode:store.get('region','ID'),relevanceLanguage:'id',safeSearch:'moderate',pageToken},180);
   return{items:(await byIds(d.items.map(i=>i.id.videoId).filter(Boolean))).filter(isShort),next:d.nextPageToken};
 }
-const shortCard=v=>`<article class="short"><a href="${link(v.id)}" aria-label="Putar ${esc(v.title)}"><img src="https://i.ytimg.com/vi/${esc(v.id)}/oar2.jpg" data-fb="${esc(v.thumb)}" onerror="this.onerror=null;this.src=this.dataset.fb" alt="" loading="lazy"><b>${esc(v.title)}</b></a><button class="icon" data-act="add" data-id="${esc(v.id)}" aria-label="Opsi video">${ic('ellipsis-vertical')}</button></article>`;
+const shortCard=v=>`<article class="short"><a href="#/shorts/${esc(v.id)}" aria-label="Putar ${esc(v.title)}"><img src="https://i.ytimg.com/vi/${esc(v.id)}/oar2.jpg" data-fb="${esc(v.thumb)}" onerror="this.onerror=null;this.src=this.dataset.fb" alt="" loading="lazy"><b>${esc(v.title)}</b></a><button class="icon" data-act="add" data-id="${esc(v.id)}" aria-label="Opsi video">${ic('ellipsis-vertical')}</button></article>`;
 const shortGrid=a=>`<div class="shorts">${a.map(shortCard).join('')}</div>`;
 // Beranda campuran: video besar, grid Shorts, dan deretan yang bisa digeser
 function mixHome(videos,shorts){
@@ -679,6 +705,82 @@ async function homeVideos(cat){
   return Array.from({length:Math.max(mine.length,rest.length)},(_,i)=>[mine[i],rest[i]]).flat().filter(Boolean);
 }
 const markSeen=a=>{const ids=a.map(v=>v.id);store.set('seen',[...store.get('seen',[]).filter(id=>!ids.includes(id)),...ids].slice(-200))};
+
+/* ---------- Shorts: satu video satu layar, geser ke atas ---------- */
+let shortsStop=null,shortsPause=null;
+async function shortsFeed(first){
+  const t=token;P.stop();
+  const root=document.createElement('div');root.id='sfeed';
+  root.innerHTML=`<div class="sbar"><b>Shorts</b><button type="button" class="sfind" aria-label="Cari">${ic('search')}</button></div><div class="slist"><div class="smsg">Memuat Shorts…</div></div>`;
+  document.body.append(root);icons();
+  const nav=$('#rail').getBoundingClientRect();if(innerWidth<=760&&nav.height)root.style.bottom=Math.max(0,innerHeight-nav.top)+'px';
+  const list=root.querySelector('.slist'),items=[];
+  let active=null,yt=null,next,busy=false,paused=false,timer,gen=0;
+  const drop=()=>{gen++;clearInterval(timer);try{yt?.destroy()}catch{}yt=null;active?.querySelector('.svid')?.replaceChildren();active?.classList.remove('playing','muted','stopped')};
+  const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&e.intersectionRatio>=.6)play(e.target)}),{root:list,threshold:.6});
+  shortsStop=()=>{drop();obs.disconnect();root.remove();shortsStop=shortsPause=null};
+  shortsPause=()=>{paused=true;yt?.pauseVideo?.();active?.classList.add('stopped')};
+  root.querySelector('.sfind').onclick=()=>{location.hash='#/';setTimeout(()=>$('#q').focus(),50)};
+  function slide(v){
+    const el=document.createElement('section'),on=v.channelId&&isFollow(v.channelId),ch=v.channelId?`#/channel/${encodeURIComponent(v.channelId)}`:'';
+    el.className='sslide';el.v=v;
+    el.innerHTML=`<img class="sposter" src="https://i.ytimg.com/vi/${esc(v.id)}/oar2.jpg" data-fb="${esc(v.thumb)}" onerror="this.onerror=null;this.src=this.dataset.fb" alt="" loading="lazy"><div class="svid"></div>
+     <button type="button" class="stap" aria-label="Jeda atau putar"><span class="sicon">${ic('play')}</span><span class="smute">${ic('volume-x')} Ketuk untuk suara</span></button>
+     <div class="sside"><button type="button" class="${isFav(v.id)?'on':''}" data-act="fav" data-id="${esc(v.id)}" aria-label="Suka">${ic('heart')}<small>${v.likes!=null?short(v.likes):'Suka'}</small></button>
+      <button type="button" data-s="cm" aria-label="Komentar">${ic('message-square-text')}<small>${v.comments!=null?short(v.comments):''}</small></button>
+      <button type="button" data-act="add" data-id="${esc(v.id)}" aria-label="Simpan">${ic('bookmark')}<small>Simpan</small></button>
+      <button type="button" data-s="share" aria-label="Bagikan">${ic('share-2')}<small>Bagikan</small></button></div>
+     <div class="sinfo"><div class="swhom">${ch?`<a href="${ch}">${avatar(v)}</a><a href="${ch}"><b>${esc(v.channel)}</b></a><button type="button" class="btn ${on?'on':''}" data-act="follow" data-ch="${esc(v.channelId)}">${ic(on?'bell-ring':'bell-plus')}${on?'Diikuti':'Ikuti'}</button>`:`<b>${esc(v.channel)}</b>`}</div><p>${esc(v.title)}</p></div><div class="sline"><i></i></div>`;
+    el.querySelector('.stap').onclick=()=>{
+      if(!yt?.playVideo)return;
+      if(el.classList.contains('muted')){yt.unMute();yt.playVideo();el.classList.remove('muted');return}
+      paused=!el.classList.contains('stopped');paused?yt.pauseVideo():yt.playVideo();el.classList.toggle('stopped',paused);
+    };
+    el.querySelector('[data-s=cm]').onclick=()=>{
+      const box=document.createElement('div');box.id='cm';box.className='scm';root.append(box);
+      box.addEventListener('close',()=>setTimeout(()=>box.remove()),true);
+      comments(v.id,t,v.comments);box.querySelector('.cbox').click();
+    };
+    el.querySelector('[data-s=share]').onclick=async()=>{const url='https://youtube.com/shorts/'+v.id;
+      try{if(navigator.share)await navigator.share({title:v.title,url});else{await navigator.clipboard.writeText(url);toast('Link disalin')}}catch{}};
+    return el;
+  }
+  async function play(el){
+    if(el===active)return;drop();active=el;paused=false;const g=gen,v=el.v;
+    history.replaceState(null,'','#/shorts/'+v.id);saveHist(v);
+    if(items.indexOf(v)>=items.length-3)more();
+    try{await loadYT()}catch{toast('Player YouTube gagal dimuat');return}
+    if(g!==gen||t!==token)return;
+    const host=document.createElement('div');el.querySelector('.svid').replaceChildren(host);
+    yt=new YT.Player(host,{videoId:v.id,playerVars:{autoplay:1,controls:0,rel:0,playsinline:1,fs:0,disablekb:1},events:{
+      onReady(e){if(g!==gen)return;if(sleepFired||paused)e.target.pauseVideo();else e.target.playVideo();
+        timer=setInterval(()=>{const len=yt?.getDuration?.();if(len)el.querySelector('.sline i').style.width=yt.getCurrentTime()/len*100+'%'},300)},
+      onAutoplayBlocked(e){if(g!==gen)return;e.target.mute();e.target.playVideo();el.classList.add('muted')},
+      onStateChange(e){if(g!==gen)return;if(e.data===1){el.classList.add('playing');el.classList.remove('stopped')}else if(e.data===0){e.target.seekTo(0,true);e.target.playVideo()}},
+      onError(){if(g===gen)toast('Video ini tidak bisa diputar di sini')}}});
+  }
+  function add(videos){
+    for(const v of videos){if(items.some(x=>x.id===v.id))continue;items.push(v);const el=slide(v);list.append(el);obs.observe(el)}
+    icons();
+  }
+  async function more(){
+    if(busy||next===null)return;busy=true;
+    try{const r=await shortVideos(next);if(t!==token)return;next=r.next||null;add(visible(r.items))}
+    catch(e){if(!items.length&&t===token)list.innerHTML=`<div class="smsg">${esc(e.message)}</div>`}
+    finally{busy=false}
+  }
+  if(!store.get('key','')){list.innerHTML='<div class="smsg">Isi API key di Pengaturan untuk memuat Shorts.</div>';return}
+  if(/^[\w-]{11}$/.test(first||'')){
+    let v=cache[first];
+    if(!v||v.likes==null)try{v=(await byIds([first]))[0]||v}catch{}
+    if(t!==token)return;
+    if(v){list.replaceChildren();add([v])}
+  }
+  await more();
+  if(t!==token)return;
+  if(items.length)list.querySelector('.smsg')?.remove();else if(!list.querySelector('.smsg')?.textContent.trim().length)list.innerHTML='<div class="smsg">Belum ada Shorts.</div>';
+  else if(list.querySelector('.smsg').textContent==='Memuat Shorts…')list.innerHTML='<div class="smsg">Belum ada Shorts.</div>';
+}
 
 /* ---------- Video offline (file milik pengguna) ---------- */
 let offUrl='';
@@ -864,7 +966,7 @@ const pages={
    d.querySelector('[data-x]').onclick=()=>d.close();
    const a=d.querySelector('a.swho');if(a)a.onclick=()=>d.close();
    if(!d.open)d.showModal();d.scrollTop=0;icons()};
-  const info=()=>{view.querySelector('.slot').classList.toggle('vert',isShort(v));const ch=chPath(),on=v.channelId&&isFollow(v.channelId);
+  const info=()=>{view.querySelector('.slot').classList.toggle('vert',isShort(v));$('#pbox').classList.toggle('noscreen',isShort(v));const ch=chPath(),on=v.channelId&&isFollow(v.channelId);
    const meta=[v.channel&&esc(v.channel),v.views!=null&&short(v.views)+' x ditonton',v.date&&ago(v.date)].filter(Boolean).join(' · ');
    $('#info').innerHTML=`<h1 class="title">${liveChip(v).replace('chip','chip lbl')}${esc(v.title)}</h1><button class="wmeta" type="button"><span>${meta}</span><b>selengkapnya</b></button>
    <div class="wbar"><div class="chan">${ch?`<a href="${ch}" aria-label="Channel ${esc(v.channel)}">${avatar(v)}</a><button class="btn ${on?'on':''}" data-act="follow" data-ch="${esc(v.channelId)}">${ic(on?'bell-ring':'bell-plus')}${on?'Diikuti':'Ikuti'}</button>`:''}</div>
@@ -886,10 +988,7 @@ const pages={
    else if(P.cur)P.related(v);
   }catch(e){if(t===token){$('#perr').innerHTML=errBox(e);icons()}}
  },
- async shorts(){
-  $('#view').innerHTML=head('Shorts','<span class="muted">Video pendek dari YouTube</span>')+'<div id="feed"></div>';
-  await feed($('#feed'),shortVideos,{render:shortGrid,empty:'Belum ada Shorts.'});
- },
+ async shorts(id){await shortsFeed(id)},
  async channel(id,tab=''){
   const t=token,base='#/channel/'+encodeURIComponent(id);
   $('#view').innerHTML=head('Channel')+'<div id="channelInfo" class="panel">Memuat informasi channel…</div>'
@@ -1023,8 +1122,8 @@ function comments(id,t,total){
   const box=el.querySelector('.cbox');
   // dibuka sebagai panel dari bawah; tombol kembali HP juga menutupnya
   function open(){
-    const d=document.createElement('dialog'),slot=$('.slot'),zoom={small:.9,large:1.12}[uiPref().size]||1;d.className='sheet csheet';
-    d.style.setProperty('--top',Math.max(0,Math.min(slot.getBoundingClientRect().bottom,innerHeight*.5))/zoom+'px');
+    const d=document.createElement('dialog'),slot=$('#view .slot'),zoom={small:.9,large:1.12}[uiPref().size]||1;d.className='sheet csheet';
+    d.style.setProperty('--top',Math.max(0,Math.min(slot?slot.getBoundingClientRect().bottom:innerHeight*.35,innerHeight*.5))/zoom+'px');
     el.append(d);d.append(box);box.classList.remove('closed');
     d.onclose=()=>{box.classList.add('closed');el.append(box);d.remove()};
     d.showModal();d.scrollTop=0;
@@ -1252,7 +1351,7 @@ function setSleep(val){
     let left,total;
     if(sleepEnd==='video'){const len=player?.getDuration?.()||0,live=player?.getVideoData?.().isLive;total=live?0:len;left=total?Math.max(0,len-player.getCurrentTime()):0}
     else{left=(sleepEnd-Date.now())/1000;total=val*60;
-      if(left<=0){player?.pauseVideo?.();setSleep(0);sleepFired=true;toast('Waktu habis, video dijeda. Selamat tidur 🌙');return}}
+      if(left<=0){player?.pauseVideo?.();shortsPause?.();setSleep(0);sleepFired=true;toast('Waktu habis, video dijeda. Selamat tidur 🌙');return}}
     const txt=clock(left);
     btn.style.setProperty('--f',total?left/total:1);
     btn.innerHTML=total?`<span class="tm">${txt}</span>`:ic('moon');overlay(total?'🌙 '+txt:'');
@@ -1437,7 +1536,7 @@ function addDialog(id){
    toast(pid==='*nope'?'Video tidak akan direkomendasikan':'Channel disembunyikan dari rekomendasi');
    document.querySelectorAll(`#rel [data-id="${id}"]`).forEach(x=>x.closest('.card,.mrow')?.remove());if(['','#','#/'].includes(location.hash)||location.hash.startsWith('#//'))route();return}
   if(pid==='new'){const p=await newList();if(!p)return;pid=p.id}
-  const all=lists(),p=all.find(x=>x.id===pid),has=p.items.some(x=>x.id===id);p.items=has?p.items.filter(x=>x.id!==id):[...p.items,slim(v)];store.set('pl',all);toast(has?'Dihapus dari playlist':'Disimpan ke playlist');if(!location.hash.startsWith('#/watch'))route()});
+  const all=lists(),p=all.find(x=>x.id===pid),has=p.items.some(x=>x.id===id);p.items=has?p.items.filter(x=>x.id!==id):[...p.items,slim(v)];store.set('pl',all);toast(has?'Dihapus dari playlist':'Disimpan ke playlist');if(!/^#\/(watch|shorts)/.test(location.hash))route()});
  if(!d.open)d.showModal();icons();
 }
 
@@ -1607,11 +1706,12 @@ $('#q').addEventListener('blur',closeSug);
 
 /* ---------- Router ---------- */
 function route(){
- token++;homeLive=false;P.save();feedObs?.disconnect();
+ token++;homeLive=false;P.save();feedObs?.disconnect();shortsStop?.();
  const[page='',...args]=location.hash.slice(2).split('/');
  const fn=Object.hasOwn(pages,page)?page:'';
  if(fn==='watch')OP.stop();else P.leave();
  resumeBar(fn);badge();
+ document.body.classList.toggle('shorting',fn==='shorts');
  document.documentElement.classList.toggle('ptr-on',fn==='');
  store.set('last',fn==='watch'?location.hash:'');
  document.body.classList.toggle('watching',fn==='watch');closeSug();
