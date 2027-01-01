@@ -259,7 +259,7 @@ body{background-image:none}
 .bar{background:var(--p)}
 .meta{gap:10px;padding:10px 2px 0}
 .meta b{font-weight:600}
-.rail nav{box-shadow:var(--sh)}
+.rail nav{box-shadow:var(--sh);background:var(--rail-bg,var(--sf))}.rail a{color:var(--rail-text,var(--mu))}.rail a.on{color:#fff;background:var(--rail-active,var(--p))}
 .rail a.plus{color:#fff;background:var(--s);justify-content:center}
 .rail a.plus span{display:none}
 /* halaman tonton */
@@ -1626,13 +1626,14 @@ function addDialog(id){
 
 /* ---------- Kustomisasi tampilan ---------- */
 const ACCENT={merah:['Merah','#e8101f','#ffe3e5'],biru:['Biru','#0a66e8','#e0edff'],hijau:['Hijau','#0b8a4a','#dcf3e7'],ungu:['Ungu','#7b3fe4','#ece3fd'],oranye:['Oranye','#d35400','#ffeadb'],pink:['Pink','#d6247a','#fde2ef'],toska:['Toska','#00838a','#d9f2f3'],emas:['Emas','#a66f00','#fcefd0'],cokelat:['Cokelat','#8a5537','#f2e6df'],abu:['Abu-abu','#5c6370','#e8eaee']};
-const uiPref=()=>({accent:'merah',list:'big',corner:'round',anim:'on',mascot:'on',hex:'#00a2ff',lines:'2',per:'24',start:'',reopen:'on',title:'',speed:'1',loop:'off',sleep:'0',resume:'on',whead:'off',pull:'on',hide:[],shade:'std',font:'std',size:'normal',cols:'1',nav:'dock',navtext:'off',views:'on',splash:'on',name:'',side:'on',sidepos:'mid',sidecolor:'white',...store.get('ui',{})});
+const uiPref=()=>({accent:'merah',list:'big',corner:'round',anim:'on',mascot:'on',hex:'#00a2ff',lines:'2',per:'24',start:'',reopen:'on',title:'',speed:'1',loop:'off',sleep:'0',resume:'on',whead:'off',pull:'on',hide:[],shade:'std',font:'std',size:'normal',cols:'1',nav:'dock',navtext:'off',views:'on',splash:'on',name:'',side:'on',sidepos:'mid',sidecolor:'white',railBg:'#15171c',railText:'#a1a1aa',railActive:'#00C6FF',navIcons:{},...store.get('ui',{})});
 function applyUi(){
   const u=uiPref(),h=document.documentElement,a=u.accent==='custom'?['',u.hex,u.hex+'22']:ACCENT[u.accent]||ACCENT.merah,dark=h.dataset.theme==='dark';
   if(u.accent==='merah')['--p','--s','--soft'].forEach(k=>h.style.removeProperty(k));
   else{h.style.setProperty('--p',a[1]);h.style.setProperty('--s',a[1]);h.style.setProperty('--soft',dark?a[1]+'33':a[2])}
   for(const k of['list','corner','anim','mascot','shade','font','size','cols','nav','navtext','views','splash','whead','side','sidepos','sidecolor'])h.dataset[k]=u[k];
   document.querySelectorAll('.brand span,#splash b').forEach(x=>x.textContent=u.name||'VIDORA');
+  h.style.setProperty('--rail-bg',u.railBg||'var(--sf)');h.style.setProperty('--rail-text',u.railText||'var(--mu)');h.style.setProperty('--rail-active',u.railActive||'var(--p)');
   uiCss(u);
   const wall=safeImg(store.get('wall',''));
   if(wall){h.style.setProperty('--wall',`url("${wall}")`);h.dataset.wall='on'}else{h.style.removeProperty('--wall');delete h.dataset.wall}
@@ -1672,9 +1673,9 @@ function customDialog(){
   const parts=g=>`<div class="opt"><b>Yang ditampilkan (ketuk untuk tampil/sembunyi)</b><div class="row">${Object.entries(PARTS).filter(([,p])=>p[0]===g).map(([k,p])=>btn('part',k,p[1],!u.hide.includes(k))).join('')}</div></div>`;
   const pic=k=>`<div class="opt"><b>${PICS[k][0]}</b><div class="row"><label class="btn">Pilih foto<input type="file" data-pic="${k}" accept="image/*" hidden></label>${store.get(k,'')?btn('nopic',k,'Hapus',false):''}</div></div>`;
   const text=(title,k,ph,max)=>`<div class="opt"><b>${title}</b><input class="field" data-text="${k}" maxlength="${max}" placeholder="${ph}" value="${esc(u[k])}" style="width:100%;margin:0" aria-label="${title}"></div>`;
-  const sec=(id,title,body)=>`<details data-sec="${id}" ${openSec.has(id)?'open':''}><summary>${title}</summary>${body}</details>`;
+  const sec=(id,title,body)=>`<section class="custom-section" data-sec="${id}" ${openSec.has(id)?'':'hidden'}><h4>${title}</h4>${body}</section>`;
   d.classList.add('full');d.onclose=()=>d.classList.remove('full');
-  d.innerHTML=`<div class="chd"><button type="button" class="btn" data-k="close" aria-label="Kembali">&#8592;</button><h3>Kustomisasi</h3></div><div class="custom">
+  d.innerHTML=`<div class="chd"><h3>Kustomisasi</h3></div><nav class="custom-nav" aria-label="Bagian kustomisasi">${[['warna','Warna'],['gaya','Gaya'],['kartu','Kartu'],['beranda','Beranda'],['putar','Pemutar'],['tonton','Tonton'],['panel','Panel'],['sidebar','Sidebar'],['cadang','Cadangan']].map(([id,label])=>`<button type="button" class="btn ${openSec.has(id)?'on':''}" data-section="${id}">${label}</button>`).join('')}</nav><div class="custom">
   ${sec('warna','Warna & tema',group('Tema','theme',theme,[['light','Terang'],['dark','Gelap']])+`<div class="opt"><b>Warna aksen</b><div class="row">${Object.entries(ACCENT).map(([k,a])=>`<button type="button" class="sw ${k===u.accent?'on':''}" style="background:${a[1]}" data-k="accent" data-v="${k}" aria-label="${a[0]}" aria-pressed="${k===u.accent}"></button>`).join('')}<input type="color" id="chex" class="${u.accent==='custom'?'on':''}" value="${esc(u.hex)}" aria-label="Warna sendiri"></div></div>`
    +group('Warna mode gelap','shade',u.shade,[['std','Standar'],['amoled','Hitam pekat'],['navy','Biru malam'],['plum','Ungu malam']]))}
   ${sec('gaya','Gambar, nama & huruf',pic('wall')+pic('logo')+pic('mimg')+text('Nama aplikasi','name','VIDORA',14)+text('Judul beranda','title','Mungkin Anda suka',30)
@@ -1688,12 +1689,15 @@ function customDialog(){
    +group('Kecepatan awal','speed',u.speed,['0.75','1','1.25','1.5','2'].map(x=>[x,x+'x']))+group('Timer tidur otomatis','sleep',u.sleep,[['0','Mati'],['15','15 mnt'],['30','30 mnt'],['60','60 mnt'],['90','90 mnt']]))}
   ${sec('tonton','Halaman tonton',group('Kolom pencarian di atas video','whead',u.whead,[['off','Sembunyi'],['on','Tampil']])+parts('watch'))}
   ${sec('panel','Panel layar penuh',group('Panel info','side',u.side,onoff)+group('Posisi tombol & panel','sidepos',u.sidepos,[['top','Atas'],['mid','Tengah'],['low','Bawah']])+group('Warna tulisan','sidecolor',u.sidecolor,[['white','Putih'],['accent','Aksen'],['green','Hijau'],['yellow','Kuning']])+parts('side'))}
+  ${sec('sidebar','Sidebar',`<div class="opt"><b>Warna latar sidebar</b><input type="color" id="railBg" value="${esc(u.railBg||'#15171c')}" aria-label="Warna latar sidebar"></div><div class="opt"><b>Warna ikon dan teks</b><input type="color" id="railText" value="${esc(u.railText||'#a1a1aa')}" aria-label="Warna ikon sidebar"></div><div class="opt"><b>Warna menu aktif</b><input type="color" id="railActive" value="${esc(u.railActive||'#00C6FF')}" aria-label="Warna menu aktif"></div>${NAV.map(n=>`<div class="opt"><b>Ikon ${n[1]}</b><select class="field" data-navicon="${n[0]}" style="width:100%">${['house','clapperboard','tv','library','settings','compass','heart','bookmark','user','bell','search','grid-2x2','play-circle','monitor-play','folder','clock','list-video','circle-user-round'].map(x=>`<option value="${x}" ${(u.navIcons?.[n[0]]||n[2])===x?'selected':''}>${x}</option>`).join('')}</select></div>`).join('')}`)}
   ${sec('cadang','Cadangan pengaturan',`<div class="opt"><div class="row">${btn('export','','Simpan ke file',false)}<label class="btn">Pulihkan dari file<input type="file" id="cimp" accept=".json,application/json" hidden></label></div></div>`)}
   </div><div class="row" style="margin-top:16px"><button type="button" class="btn pri" data-k="close">Selesai</button><button type="button" class="btn" data-k="reset">Kembalikan awal</button></div>`;
   const redraw=()=>{applyUi();const y=d.querySelector('.custom').scrollTop;customDialog();d.querySelector('.custom').scrollTop=y};
   const save=o=>{store.set('ui',{...store.get('ui',{}),...o});redraw()};
   const setTheme=t=>{document.documentElement.dataset.theme=t;store.set('theme',t);paintTheme()};
-  d.querySelectorAll('details').forEach(x=>x.ontoggle=()=>x.open?openSec.add(x.dataset.sec):openSec.delete(x.dataset.sec));
+  d.querySelectorAll('[data-section]').forEach(x=>x.onclick=()=>{openSec.clear();openSec.add(x.dataset.section);customDialog()});
+  ['railBg','railText','railActive'].forEach(id=>d.querySelector('#'+id).onchange=e=>save({[id]:e.target.value}));
+  d.querySelectorAll('[data-navicon]').forEach(x=>x.onchange=()=>save({navIcons:{...uiPref().navIcons,[x.dataset.navicon]:x.value}}));
   d.querySelector('#chex').onchange=e=>save({accent:'custom',hex:e.target.value});
   d.querySelectorAll('[data-text]').forEach(i=>i.onchange=()=>save({[i.dataset.text]:i.value.trim()}));
   d.querySelectorAll('[data-pic]').forEach(i=>i.onchange=async()=>{const k=i.dataset.pic;
@@ -1803,7 +1807,7 @@ function route(){
  store.set('last',fn==='watch'?location.hash:'');
  document.body.classList.toggle('watching',fn==='watch');closeSug();
  const active=['search','watch','channel'].includes(fn)?null:({history:'library',favorites:'library',playlists:'library',later:'library',continue:'library',offline:'library',about:'settings','yt-playlists':'subs','yt-playlist':'subs'}[fn]??fn);
- $('#rail').innerHTML=`<nav aria-label="Menu utama"><button class="tog" data-act="rail" aria-label="Buka/tutup menu">${ic('panel-left')}<span>Ciutkan</span></button>${NAV.map(n=>`<a href="#/${n[0]}" class="${n[0]===active?'on':''}${n[0]==='offline'?' plus':''}" aria-label="${n[1]}" title="${n[1]}" ${n[0]===active?'aria-current="page"':''}>${ic(n[2])}<span>${n[1]}</span></a>`).join('')}</nav>`;
+ $('#rail').innerHTML=`<nav aria-label="Menu utama"><button class="tog" data-act="rail" aria-label="Buka/tutup menu">${ic('panel-left')}<span>Ciutkan</span></button>${NAV.map(n=>`<a href="#/${n[0]}" class="${n[0]===active?'on':''}${n[0]==='offline'?' plus':''}" aria-label="${n[1]}" title="${n[1]}" ${n[0]===active?'aria-current="page"':''}>${ic(uiPref().navIcons?.[n[0]]||n[2])}<span>${n[1]}</span></a>`).join('')}</nav>`;
  const cur=fn===''?(args[0]||''):null;
  $('#tabs').innerHTML=CATS.map(c=>`<a class="tab ${cur===c[0]?'on':''}" href="#/${c[0]?'/':''}${c[0]}">${c[1]}</a>`).join('');
  $('#tabs').style.display=['','subs','following'].includes(fn)?'':'none';
@@ -1898,6 +1902,14 @@ html[data-sidecolor=yellow] #spanel span{color:#facc15}
 #spanel small{display:block;font-size:10px;font-weight:400;color:#aab}
 #sclose,#stheme{width:32px;height:28px;border-radius:8px;background:rgba(255,255,255,.18);color:#fff}#stheme{font-size:18px;line-height:1}
 
+/* VIDORA mobile full-width layout */
+@media(max-width:760px){
+  body{padding:0!important}
+  .shell{width:100%;max-width:none;margin:0;gap:0}
+  .win{width:100%;border:0;border-radius:0;padding:0 0 24px;background:var(--bg)}
+  .top{padding-left:12px;padding-right:12px}
+  #view{padding-left:8px!important;padding-right:8px!important}
+}
 /* VIDORA responsive polish v48: additive overrides only */
 :where(button,a,.btn,.chip,.tab,.card,.mini,.chrow,.dock a,.rail a){
   -webkit-tap-highlight-color:transparent;
@@ -1970,6 +1982,20 @@ img{height:auto}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Kustomisasi per bagian dengan navigasi horizontal */
+.rail nav{background:var(--rail-bg,var(--sf))!important}
+.rail a{color:var(--rail-text,var(--mu))}
+.rail nav a.on{color:var(--rail-active,var(--p))!important}
+.rail nav a.on:after{background:var(--rail-active,var(--p))!important}
+#dlg.full .custom-nav{display:flex;gap:8px;overflow-x:auto;white-space:nowrap;padding:4px 2px 12px;scrollbar-width:none;flex:none}
+#dlg.full .custom-nav::-webkit-scrollbar{display:none}
+#dlg.full .custom-nav .btn{flex:0 0 auto;padding:8px 14px;font-size:12px}
+#dlg.full .custom-section{margin:0 0 12px;padding:14px;background:var(--cd);border:1px solid var(--ln);border-radius:16px}
+#dlg.full .custom-section[hidden]{display:none}
+#dlg.full .custom-section h4{font:700 14px 'Plus Jakarta Sans',sans-serif;margin-bottom:8px}
+#dlg.full .custom-section .opt{padding-bottom:4px}
+
 </style>
 <script>
 (()=>{
