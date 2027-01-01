@@ -14,3 +14,14 @@ Catatan:
 - Data video dan pencarian YouTube tetap membutuhkan internet dan API key yang valid.
 - Permintaan ke YouTube API dan YouTube Player tidak disimpan di cache service worker.
 - Ini adalah aplikasi web installable, bukan APK Android.
+
+PUSH NOTIFIKASI (v30)
+---------------------
+1. Upload juga: folder api (push.js, cron.js, _lib.js) dan package.json.
+2. Vercel > project > Storage / Marketplace > Upstash for Redis (paket Free) > hubungkan ke project.
+3. Vercel > Settings > Environment Variables, tambahkan:
+   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, PUSH_SECRET, YT_API_KEY
+4. Redeploy (wajib, agar variabel terbaca).
+5. Di cron-job.org buat cronjob tiap 15 menit ke:
+   https://ALAMAT-APP.vercel.app/api/cron?key=PUSH_SECRET
+6. Di VIDORA: Pengaturan > Push notifikasi > isi PUSH_SECRET > Aktifkan.
