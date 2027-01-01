@@ -15,7 +15,7 @@ Catatan:
 - Permintaan ke YouTube API dan YouTube Player tidak disimpan di cache service worker.
 - Ini adalah aplikasi web installable, bukan APK Android.
 
-PUSH NOTIFIKASI (v38)
+PUSH NOTIFIKASI (v40)
 ---------------------
 1. Upload juga: folder api (push.js, cron.js, _lib.js) dan package.json.
 2. Vercel > project > Storage / Marketplace > Upstash for Redis (paket Free) > hubungkan ke project.

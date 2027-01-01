@@ -436,6 +436,8 @@ body.shorting :is(#resume,.win footer){display:none}
 .sslide{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
 .sposter{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .svid,.svid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+/* iframe dilebihkan ke atas & bawah supaya judul dan logo bawaan pemutar keluar layar */
+.svid iframe{top:-100px;height:calc(100% + 200px)}
 .sslide.playing .sposter{opacity:0}.svid{opacity:0}.sslide.playing .svid{opacity:1}
 .stap{position:absolute;inset:0;width:100%;color:#fff}
 .sicon,.smute{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.55);border-radius:40px;padding:16px}
@@ -450,6 +452,7 @@ body.shorting :is(#resume,.win footer){display:none}
 .swhom .btn{flex:none;text-shadow:none;background:#fff;color:#111;border:0;padding:6px 16px}.swhom .btn svg{display:none}.swhom .btn.on{background:rgba(255,255,255,.22);color:#fff}
 .sinfo p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .sline{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.25);z-index:2}.sline i{display:block;height:100%;width:0;background:var(--p)}
+.spull{position:absolute;left:50%;top:70px;z-index:4;transform:translateX(-50%);background:rgba(0,0,0,.7);padding:8px 16px;border-radius:30px;font-size:12.5px;font-weight:600;white-space:nowrap;pointer-events:none}.spull[hidden]{display:none}
 .scm{position:absolute;left:-9999px;top:0;color:var(--tx)}
 /* ========== Maskot ========== */
 .mascot{position:relative;display:inline-block;width:120px;border:0;padding:0;background:none;-webkit-tap-highlight-color:transparent}
@@ -704,7 +707,7 @@ async function homeVideos(cat){
   // selang-seling: channel yang diikuti dan video populer
   return Array.from({length:Math.max(mine.length,rest.length)},(_,i)=>[mine[i],rest[i]]).flat().filter(Boolean);
 }
-const markSeen=a=>{const ids=a.map(v=>v.id);store.set('seen',[...store.get('seen',[]).filter(id=>!ids.includes(id)),...ids].slice(-200))};
+const markSeen=a=>{const ids=a.map(v=>v.id);store.set('seen',[...store.get('seen',[]).filter(id=>!ids.includes(id)),...ids].slice(-500))};
 
 /* ---------- Shorts: satu video satu layar, geser ke atas ---------- */
 let shortsStop=null,shortsPause=null;
@@ -715,12 +718,22 @@ async function shortsFeed(first){
   document.body.append(root);icons();
   const nav=$('#rail').getBoundingClientRect();if(innerWidth<=760&&nav.height)root.style.bottom=Math.max(0,innerHeight-nav.top)+'px';
   const list=root.querySelector('.slist'),items=[];
-  let active=null,yt=null,next,busy=false,paused=false,timer,gen=0;
+  let active=null,yt=null,next,started=false,busy=false,paused=false,timer,gen=0;
   const drop=()=>{gen++;clearInterval(timer);try{yt?.destroy()}catch{}yt=null;active?.querySelector('.svid')?.replaceChildren();active?.classList.remove('playing','muted','stopped')};
   const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&e.intersectionRatio>=.6)play(e.target)}),{root:list,threshold:.6});
   shortsStop=()=>{drop();obs.disconnect();root.remove();shortsStop=shortsPause=null};
   shortsPause=()=>{paused=true;yt?.pauseVideo?.();active?.classList.add('stopped')};
   root.querySelector('.sfind').onclick=()=>{location.hash='#/';setTimeout(()=>$('#q').focus(),50)};
+  // tarik ke bawah di video paling atas = muat ulang
+  let y0=null,dist=0,x0=0;
+  const hint=()=>root.querySelector('.spull');
+  list.addEventListener('touchstart',e=>{dist=0;x0=e.touches[0].clientX;y0=uiPref().pull!=='off'&&list.scrollTop<=0&&e.touches.length===1?e.touches[0].clientY:null},{passive:true});
+  list.addEventListener('touchmove',e=>{if(y0===null)return;const dy=e.touches[0].clientY-y0;dist=dy>Math.abs(e.touches[0].clientX-x0)*1.5?dy:0;
+    let h=hint();if(!h){h=document.createElement('div');h.className='spull';root.append(h)}
+    h.hidden=dist<20;h.textContent=dist>110?'Lepas untuk refresh':'Tarik untuk refresh'},{passive:true});
+  const release=ok=>{hint()?.remove();const go=ok&&y0!==null&&dist>110;y0=null;dist=0;if(!go)return;
+    shortsStop();history.replaceState(null,'','#/shorts');token++;shortsFeed();toast('Memuat Shorts baru…')};
+  list.addEventListener('touchend',()=>release(true));list.addEventListener('touchcancel',()=>release(false));
   function slide(v){
     const el=document.createElement('section'),on=v.channelId&&isFollow(v.channelId),ch=v.channelId?`#/channel/${encodeURIComponent(v.channelId)}`:'';
     el.className='sslide';el.v=v;
@@ -747,7 +760,7 @@ async function shortsFeed(first){
   }
   async function play(el){
     if(el===active)return;drop();active=el;paused=false;const g=gen,v=el.v;
-    history.replaceState(null,'','#/shorts/'+v.id);saveHist(v);
+    history.replaceState(null,'','#/shorts/'+v.id);saveHist(v);markSeen([v]);
     if(items.indexOf(v)>=items.length-3)more();
     try{await loadYT()}catch{toast('Player YouTube gagal dimuat');return}
     if(g!==gen||t!==token)return;
@@ -765,7 +778,7 @@ async function shortsFeed(first){
   }
   async function more(){
     if(busy||next===null)return;busy=true;
-    try{const r=await shortVideos(next);if(t!==token)return;next=r.next||null;add(visible(r.items))}
+    try{const r=started?await shortVideos(next):await shortsMix();if(t!==token)return;started=true;next=r.next||null;add(visible(r.items))}
     catch(e){if(!items.length&&t===token)list.innerHTML=`<div class="smsg">${esc(e.message)}</div>`}
     finally{busy=false}
   }
@@ -878,9 +891,22 @@ async function importSubs(file){
  }catch(e){toast(e.message)}
 }
 // Video terbaru dari 10 channel acak yang diikuti, untuk beranda
-async function fromSubs(){
- const res=await Promise.allSettled(shuffle([...follows()]).slice(0,10).map(c=>api('playlistItems',{part:'contentDetails',playlistId:'UU'+c.id.slice(2),maxResults:6},60)));
- try{return shuffle((await byIds(res.flatMap(r=>r.status==='fulfilled'?r.value.items.map(i=>i.contentDetails.videoId):[]).slice(0,50))).filter(v=>!isShort(v)))}catch{return[]}
+async function fromSubs(keep=v=>!isShort(v),per=6){
+ const res=await Promise.allSettled(shuffle([...follows()]).slice(0,10).map(c=>api('playlistItems',{part:'contentDetails',playlistId:'UU'+c.id.slice(2),maxResults:per},60)));
+ try{return shuffle((await byIds(res.flatMap(r=>r.status==='fulfilled'?r.value.items.map(i=>i.contentDetails.videoId):[]).slice(0,50))).filter(keep))}catch{return[]}
+}
+
+// Shorts memakai cara yang sama dengan beranda: channel diikuti diselang-seling dengan yang lain, belum dilihat didahulukan
+async function shortsMix(){
+  const seen=store.get('seen',[]),fresh=(a,b)=>seen.indexOf(a.id)-seen.indexOf(b.id),order=a=>shuffle(visible(a)).sort(fresh);
+  const [found,subs]=await Promise.allSettled([shortVideos(),fromSubs(isShort,10)]);
+  const mine=order(subs.value||[]);
+  if(found.status==='rejected'&&!mine.length)throw found.reason;
+  let pop=found.value?.items||[],next=found.value?.next||null;
+  // hampir semua sudah dilihat: ambil halaman berikutnya
+  if(next&&pop.filter(v=>!seen.includes(v.id)).length<6)try{const r=await shortVideos(next);pop=[...pop,...r.items];next=r.next||null}catch{}
+  const ids=new Set(mine.map(v=>v.id)),rest=order(pop).filter(v=>!ids.has(v.id));
+  return{items:Array.from({length:Math.max(mine.length,rest.length)},(_,i)=>[mine[i],rest[i]]).flat().filter(Boolean),next};
 }
 
 /* ---------- Halaman ---------- */
@@ -898,7 +924,7 @@ const pages={
   }catch(e){fail=e}
   if(t!==token)return;
   let shorts=[];
-  if(!cat&&!uiPref().hide.includes('hshorts'))try{shorts=visible((await shortVideos()).items)}catch{}
+  if(!cat&&!uiPref().hide.includes('hshorts'))try{shorts=(await shortsMix()).items}catch{}
   if(t!==token)return;
   await feed($('#feed'),async p=>{if(fail)throw fail;const i=p||0,size=!p&&keep?Math.max(+uiPref().per||24,pos?.n||0):+uiPref().per||24,items=list.slice(i,i+size);markSeen(items.slice(0,12));return{items,next:i+size<list.length?i+size:undefined}},{render:a=>mixHome(a,shorts)});
   if(t!==token)return;
