@@ -439,10 +439,10 @@ body.shorting :is(#resume,.win footer){display:none}
 /* iframe dilebihkan ke atas & bawah supaya judul dan logo bawaan pemutar keluar layar */
 .svid iframe{top:-100px;height:calc(100% + 200px)}
 .sslide.playing .sposter{opacity:0}.svid{opacity:0}.sslide.playing .svid{opacity:1}
-.stap{position:absolute;inset:0;width:100%;color:#fff}
-.sicon,.smute{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.55);border-radius:40px;padding:16px}
-.sslide.stopped .sicon{display:block}.sslide.muted .smute{display:flex;gap:8px;align-items:center;padding:10px 16px;white-space:nowrap;top:18%}
-.sicon svg.lucide{width:30px;height:30px}
+.stap{position:absolute;inset:0;width:100%;color:#fff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.sfast{display:none;position:absolute;left:50%;top:76px;transform:translateX(-50%);background:rgba(0,0,0,.65);border-radius:30px;padding:6px 16px;font-weight:700}.sslide.fast .sfast{display:block}
+.smute{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.55);border-radius:40px;padding:16px}
+.sslide.muted .smute{display:flex;gap:8px;align-items:center;padding:10px 16px;white-space:nowrap;top:18%}
 .sside{position:absolute;right:8px;bottom:22px;z-index:2;display:grid;gap:18px;justify-items:center}
 .sside button{display:grid;justify-items:center;gap:4px;color:#fff;min-width:48px;text-shadow:0 1px 3px #000}
 .sside svg.lucide{width:30px;height:30px;filter:drop-shadow(0 1px 3px #000)}.sside small{font-size:12px}
@@ -738,13 +738,23 @@ async function shortsFeed(first){
     const el=document.createElement('section'),on=v.channelId&&isFollow(v.channelId),ch=v.channelId?`#/channel/${encodeURIComponent(v.channelId)}`:'';
     el.className='sslide';el.v=v;
     el.innerHTML=`<img class="sposter" src="https://i.ytimg.com/vi/${esc(v.id)}/oar2.jpg" data-fb="${esc(v.thumb)}" onerror="this.onerror=null;this.src=this.dataset.fb" alt="" loading="lazy"><div class="svid"></div>
-     <button type="button" class="stap" aria-label="Jeda atau putar"><span class="sicon">${ic('play')}</span><span class="smute">${ic('volume-x')} Ketuk untuk suara</span></button>
+     <button type="button" class="stap" aria-label="Jeda atau putar"><span class="sfast">2x ▸▸</span><span class="smute">${ic('volume-x')} Ketuk untuk suara</span></button>
      <div class="sside"><button type="button" class="${isFav(v.id)?'on':''}" data-act="fav" data-id="${esc(v.id)}" aria-label="Suka">${ic('heart')}<small>${v.likes!=null?short(v.likes):'Suka'}</small></button>
       <button type="button" data-s="cm" aria-label="Komentar">${ic('message-square-text')}<small>${v.comments!=null?short(v.comments):''}</small></button>
       <button type="button" data-act="add" data-id="${esc(v.id)}" aria-label="Simpan">${ic('bookmark')}<small>Simpan</small></button>
       <button type="button" data-s="share" aria-label="Bagikan">${ic('share-2')}<small>Bagikan</small></button></div>
      <div class="sinfo"><div class="swhom">${ch?`<a href="${ch}">${avatar(v)}</a><a href="${ch}"><b>${esc(v.channel)}</b></a><button type="button" class="btn ${on?'on':''}" data-act="follow" data-ch="${esc(v.channelId)}">${ic(on?'bell-ring':'bell-plus')}${on?'Diikuti':'Ikuti'}</button>`:`<b>${esc(v.channel)}</b>`}</div><p>${esc(v.title)}</p></div><div class="sline"><i></i></div>`;
-    el.querySelector('.stap').onclick=()=>{
+    // tahan sisi kiri / kanan = 2x selama ditahan
+    const tap=el.querySelector('.stap');let hold,px=0,py=0,held=false;
+    const release=()=>{clearTimeout(hold);if(el.classList.contains('fast')){el.classList.remove('fast');yt?.setPlaybackRate?.(1)}};
+    tap.onpointerdown=e=>{held=false;px=e.clientX;py=e.clientY;clearTimeout(hold);
+      const r=tap.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;if(x>.35&&x<.65)return;
+      hold=setTimeout(()=>{if(el!==active||!yt?.setPlaybackRate||!el.classList.contains('playing')||el.classList.contains('stopped'))return;held=true;el.classList.add('fast');yt.setPlaybackRate(2)},350)};
+    tap.onpointermove=e=>{if(Math.hypot(e.clientX-px,e.clientY-py)>12)release()};
+    tap.onpointerup=tap.onpointercancel=tap.onpointerleave=release;
+    tap.oncontextmenu=e=>e.preventDefault();
+    tap.onclick=()=>{
+      if(held){held=false;return}
       if(!yt?.playVideo)return;
       if(el.classList.contains('muted')){yt.unMute();yt.playVideo();el.classList.remove('muted');return}
       paused=!el.classList.contains('stopped');paused?yt.pauseVideo():yt.playVideo();el.classList.toggle('stopped',paused);
