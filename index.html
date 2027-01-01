@@ -1626,7 +1626,7 @@ function addDialog(id){
 
 /* ---------- Kustomisasi tampilan ---------- */
 const ACCENT={merah:['Merah','#e8101f','#ffe3e5'],biru:['Biru','#0a66e8','#e0edff'],hijau:['Hijau','#0b8a4a','#dcf3e7'],ungu:['Ungu','#7b3fe4','#ece3fd'],oranye:['Oranye','#d35400','#ffeadb'],pink:['Pink','#d6247a','#fde2ef'],toska:['Toska','#00838a','#d9f2f3'],emas:['Emas','#a66f00','#fcefd0'],cokelat:['Cokelat','#8a5537','#f2e6df'],abu:['Abu-abu','#5c6370','#e8eaee']};
-const uiPref=()=>({accent:'merah',list:'big',corner:'round',anim:'on',mascot:'on',hex:'#00a2ff',lines:'2',per:'24',start:'',reopen:'on',title:'',speed:'1',loop:'off',sleep:'0',resume:'on',whead:'off',pull:'on',hide:[],shade:'std',font:'std',size:'normal',cols:'1',nav:'dock',navtext:'off',views:'on',splash:'on',name:'',side:'on',sidepos:'mid',sidecolor:'white',railBg:'#15171c',railText:'#a1a1aa',railActive:'#00C6FF',navIcons:{},...store.get('ui',{})});
+const uiPref=()=>({accent:'merah',list:'big',corner:'round',anim:'on',mascot:'on',hex:'#00a2ff',lines:'2',per:'24',start:'',reopen:'on',title:'',speed:'1',loop:'off',sleep:'0',resume:'on',whead:'off',pull:'on',hide:[],shade:'std',font:'std',size:'normal',cols:'1',nav:'dock',navtext:'off',views:'on',splash:'on',name:'',side:'on',sidepos:'mid',sidecolor:'white',railBg:'',railText:'',railActive:'',navIcons:{},...store.get('ui',{})});
 function applyUi(){
   const u=uiPref(),h=document.documentElement,a=u.accent==='custom'?['',u.hex,u.hex+'22']:ACCENT[u.accent]||ACCENT.merah,dark=h.dataset.theme==='dark';
   if(u.accent==='merah')['--p','--s','--soft'].forEach(k=>h.style.removeProperty(k));
@@ -1642,10 +1642,10 @@ function applyUi(){
 const PARTS={
  avatar:['card','Foto channel','.card .meta>a'],info:['card','Nama channel & waktu','.card .meta small'],dur:['card','Durasi','.thumb .chip.dur'],
  prog:['card','Garis progres tonton','.thumb .bar'],menu:['card','Tombol ⋮','.card .meta .icon[data-act=add]'],
- sleepbtn:['home','Tombol timer di panel layar penuh','#sleepBtn'],bell:['home','Tombol lonceng','.top a[href="#/following"]'],tabs:['home','Semua tab kategori','.top .tabs'],
+ sleepbtn:['side','Tombol timer di panel layar penuh','#sleepBtn'],bell:['home','Tombol lonceng','.top a[href="#/following"]'],tabs:['home','Semua tab kategori','.top .tabs'],
  ...Object.fromEntries(CATS.slice(1).map(c=>['cat'+c[0],['home','Tab '+c[1],`.tab[href="#//${c[0]}"]`]])),
- navsubs:['home','Menu Subscription','.rail a[href="#/subs"]'],navshorts:['home','Menu Shorts','.rail a[href="#/shorts"]'],
- hshorts:['home','Shorts di beranda','.hs-shorts'],hslide:['home','Video geser di beranda','.hs-slide'],navlib:['home','Menu Library','.rail a[href="#/library"]'],
+ navsubs:['nav','Menu Subscription','.rail a[href="#/subs"]'],navshorts:['nav','Menu Shorts','.rail a[href="#/shorts"]'],
+ hshorts:['home','Shorts di beranda','.hs-shorts'],hslide:['home','Video geser di beranda','.hs-slide'],navlib:['nav','Menu Library','.rail a[href="#/library"]'],
  footer:['home','Tulisan paling bawah','footer'],resumebar:['home','Bar lanjut video','#resume'],
  afav:['watch','Tombol Suka','#info .acts [data-act=fav]'],alater:['watch','Tombol Nanti','#info .acts [data-act=later]'],asave:['watch','Tombol Simpan','#info .acts [data-act=add]'],
  aloop:['watch','Tombol Ulangi','#info .acts [data-act=loop]'],aauto:['watch','Tombol Otomatis','#info .acts [data-act=auto]'],asleep:['watch','Tombol Timer','#info .acts [data-act=sleep]'],
@@ -1662,11 +1662,12 @@ function uiCss(u){
    +(logo?`.brand img{content:url("${logo}");object-fit:cover}`:'')+(m?`.mascot img,#rf img,.ptr img{content:url("${m}")}`:'');
 }
 const openSec=new Set(['warna']);
+const NAVICONS={'':['layout-grid','compass','flame','tv-minimal'],shorts:['zap','play','smartphone','film'],subs:['bell','rss','users','heart'],library:['folder','bookmark','list-video','clock'],settings:['sliders-horizontal','wrench','user','menu']};
 const shrink=async(file,max,type)=>{const img=await createImageBitmap(file),r=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');
   c.width=img.width*r;c.height=img.height*r;c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL(type,.72)};
 const PICS={wall:['Wallpaper',1280,'image/jpeg'],logo:['Logo di dalam app',192,'image/png'],mimg:['Gambar maskot',320,'image/png']};
 function customDialog(){
-  const d=$('#dlg'),u=uiPref(),theme=document.documentElement.dataset.theme;d.onclose=null;
+  const d=$('#dlg'),u=uiPref(),theme=document.documentElement.dataset.theme,dark=theme==='dark',navX=d.querySelector('.custom-nav')?.scrollLeft||0;d.onclose=null;
   const btn=(k,v,l,on)=>`<button type="button" class="btn ${on?'on':''}" data-k="${k}" data-v="${v}" aria-pressed="${on}">${l}</button>`;
   const group=(title,k,cur,opts)=>`<div class="opt"><b>${title}</b><div class="row">${opts.map(([v,l])=>btn(k,v,l,v===cur)).join('')}</div></div>`;
   const onoff=[['on','Nyala'],['off','Mati']];
@@ -1684,20 +1685,21 @@ function customDialog(){
   ${sec('kartu','Daftar & kartu video',group('Daftar video','list',u.list,[['big','Besar'],['compact','Ringkas']])+group('Kolom di HP (mode Besar)','cols',u.cols,[['1','1'],['2','2']])+group('Baris judul','lines',u.lines,[['1','1'],['2','2'],['3','3']])
    +group('Video per muat di beranda','per',u.per,[['12','12'],['24','24'],['48','48']])+group('Jumlah penonton','views',u.views,[['on','Tampil'],['off','Sembunyi']])+parts('card'))}
   ${sec('beranda','Beranda & menu',group('Halaman awal','start',u.start,[['','Home'],['subs','Subscription'],['library','Library']])+group('Buka lagi video terakhir','reopen',u.reopen,onoff)+group('Tarik untuk segarkan','pull',u.pull,onoff)
-   +group('Menu bawah','nav',u.nav,[['dock','Menempel'],['float','Melayang']])+group('Tulisan di menu bawah','navtext',u.navtext,[['off','Sembunyi'],['on','Tampil']])+parts('home')+parts('other'))}
+   +parts('home')+parts('other'))}
   ${sec('putar','Pemutar',group('Putar video berikutnya otomatis','auto',store.get('auto',true)?'on':'off',onoff)+group('Ulangi video','loop',u.loop,onoff)+group('Lanjut dari posisi terakhir','resume',u.resume,onoff)
    +group('Kecepatan awal','speed',u.speed,['0.75','1','1.25','1.5','2'].map(x=>[x,x+'x']))+group('Timer tidur otomatis','sleep',u.sleep,[['0','Mati'],['15','15 mnt'],['30','30 mnt'],['60','60 mnt'],['90','90 mnt']]))}
   ${sec('tonton','Halaman tonton',group('Kolom pencarian di atas video','whead',u.whead,[['off','Sembunyi'],['on','Tampil']])+parts('watch'))}
   ${sec('panel','Panel layar penuh',group('Panel info','side',u.side,onoff)+group('Posisi tombol & panel','sidepos',u.sidepos,[['top','Atas'],['mid','Tengah'],['low','Bawah']])+group('Warna tulisan','sidecolor',u.sidecolor,[['white','Putih'],['accent','Aksen'],['green','Hijau'],['yellow','Kuning']])+parts('side'))}
-  ${sec('sidebar','Sidebar',`<div class="opt"><b>Warna latar sidebar</b><input type="color" id="railBg" value="${esc(u.railBg||'#15171c')}" aria-label="Warna latar sidebar"></div><div class="opt"><b>Warna ikon dan teks</b><input type="color" id="railText" value="${esc(u.railText||'#a1a1aa')}" aria-label="Warna ikon sidebar"></div><div class="opt"><b>Warna menu aktif</b><input type="color" id="railActive" value="${esc(u.railActive||'#00C6FF')}" aria-label="Warna menu aktif"></div>${NAV.map(n=>`<div class="opt"><b>Ikon ${n[1]}</b><select class="field" data-navicon="${n[0]}" style="width:100%">${['house','clapperboard','tv','library','settings','compass','heart','bookmark','user','bell','search','grid-2x2','play-circle','monitor-play','folder','clock','list-video','circle-user-round'].map(x=>`<option value="${x}" ${(u.navIcons?.[n[0]]||n[2])===x?'selected':''}>${x}</option>`).join('')}</select></div>`).join('')}`)}
+  ${sec('sidebar','Sidebar & menu',`<div class="opt"><b>Warna</b><div class="colors">${[['railBg','Latar',dark?'#17171b':'#ffffff'],['railText','Ikon & teks',dark?'#9a9ca6':'#6f737c'],['railActive','Menu aktif',dark?'#ff3b47':'#e8101f']].map(([k,l,def])=>`<label><input type="color" id="${k}" value="${esc(u[k]||def)}">${l}</label>`).join('')}</div><div class="row" style="margin-top:10px">${btn('railreset','','Ikuti warna tema',false)}</div></div>`
+   +NAV.map(n=>`<div class="opt"><b>Ikon ${n[1]}</b><div class="icopick">${[...new Set([n[2],...NAVICONS[n[0]]])].map(x=>{const on=(u.navIcons?.[n[0]]||n[2])===x;return`<button type="button" class="btn ${on?'on':''}" data-k="navicon" data-n="${n[0]}" data-v="${x}" aria-label="Ikon ${x}" aria-pressed="${on}">${ic(x)}</button>`}).join('')}</div></div>`).join('')
+   +group('Menu bawah (HP)','nav',u.nav,[['dock','Menempel'],['float','Melayang']])+group('Tulisan di menu bawah','navtext',u.navtext,[['off','Sembunyi'],['on','Tampil']])+parts('nav'))}
   ${sec('cadang','Cadangan pengaturan',`<div class="opt"><div class="row">${btn('export','','Simpan ke file',false)}<label class="btn">Pulihkan dari file<input type="file" id="cimp" accept=".json,application/json" hidden></label></div></div>`)}
   </div><div class="row" style="margin-top:16px"><button type="button" class="btn pri" data-k="close">Selesai</button><button type="button" class="btn" data-k="reset">Kembalikan awal</button></div>`;
   const redraw=()=>{applyUi();const y=d.querySelector('.custom').scrollTop;customDialog();d.querySelector('.custom').scrollTop=y};
   const save=o=>{store.set('ui',{...store.get('ui',{}),...o});redraw()};
   const setTheme=t=>{document.documentElement.dataset.theme=t;store.set('theme',t);paintTheme()};
-  d.querySelectorAll('[data-section]').forEach(x=>x.onclick=()=>{openSec.clear();openSec.add(x.dataset.section);customDialog()});
+  d.querySelectorAll('[data-section]').forEach(x=>x.onclick=()=>{openSec.clear();openSec.add(x.dataset.section);customDialog();d.querySelector('.custom').scrollTop=0});
   ['railBg','railText','railActive'].forEach(id=>d.querySelector('#'+id).onchange=e=>save({[id]:e.target.value}));
-  d.querySelectorAll('[data-navicon]').forEach(x=>x.onchange=()=>save({navIcons:{...uiPref().navIcons,[x.dataset.navicon]:x.value}}));
   d.querySelector('#chex').onchange=e=>save({accent:'custom',hex:e.target.value});
   d.querySelectorAll('[data-text]').forEach(i=>i.onchange=()=>save({[i.dataset.text]:i.value.trim()}));
   d.querySelectorAll('[data-pic]').forEach(i=>i.onchange=async()=>{const k=i.dataset.pic;
@@ -1716,12 +1718,16 @@ function customDialog(){
     if(k==='reset'){if(!confirm('Kembalikan semua pengaturan ke awal?'))return;Object.keys(PICS).forEach(x=>localStorage.removeItem('vd_'+x));store.set('ui',{});store.set('auto',true);P.loop=false;setTheme('light');return redraw()}
     if(k==='nopic'){localStorage.removeItem('vd_'+v);return redraw()}
     if(k==='theme'){setTheme(v);return redraw()}
+    if(k==='railreset')return save({railBg:'',railText:'',railActive:''});
+    if(k==='navicon'){save({navIcons:{...uiPref().navIcons,[b.dataset.n]:v}});const a=$(`#rail a[href="#/${b.dataset.n}"]`);if(a){a.querySelector('svg,i')?.remove();a.insertAdjacentHTML('afterbegin',ic(v));icons()}return}
     if(k==='auto'){store.set('auto',v==='on');return redraw()}
     if(k==='part'){const h=uiPref().hide;return save({hide:h.includes(v)?h.filter(x=>x!==v):[...h,v]})}
     if(k==='loop')P.loop=v==='on';
     save({[k]:v});
   });
   if(!d.open)d.showModal();
+  icons();
+  const nv=d.querySelector('.custom-nav');nv.scrollLeft=navX;nv.querySelector('.on')?.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 
 /* ---------- Aksi ---------- */
@@ -1902,99 +1908,81 @@ html[data-sidecolor=yellow] #spanel span{color:#facc15}
 #spanel small{display:block;font-size:10px;font-weight:400;color:#aab}
 #sclose,#stheme{width:32px;height:28px;border-radius:8px;background:rgba(255,255,255,.18);color:#fff}#stheme{font-size:18px;line-height:1}
 
-/* VIDORA mobile full-width layout */
-@media(max-width:760px){
-  body{padding:0!important}
-  .shell{width:100%;max-width:none;margin:0;gap:0}
-  .win{width:100%;border:0;border-radius:0;padding:0 0 24px;background:var(--bg)}
-  .top{padding-left:12px;padding-right:12px}
-  #view{padding-left:8px!important;padding-right:8px!important}
-}
-/* VIDORA responsive polish v48: additive overrides only */
-:where(button,a,.btn,.chip,.tab,.card,.mini,.chrow,.dock a,.rail a){
-  -webkit-tap-highlight-color:transparent;
-}
-:where(button,a,.btn,.chip,.tab,.card,.mini,.chrow){
-  transition:transform .18s ease,background-color .2s ease,border-color .2s ease,box-shadow .2s ease,opacity .2s ease;
-}
-:where(button,.btn,.chip,.tab):active{transform:scale(.96)}
-:where(button,a,.btn,.chip,.tab):focus-visible{
-  outline:2px solid var(--p);outline-offset:3px
-}
-.card,.mini,.chrow{animation:vd-enter .32s ease both}
-@keyframes vd-enter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
-.card:hover,.mini:hover,.chrow:hover{box-shadow:0 8px 24px rgba(0,0,0,.12)}
-:where(img,video){max-width:100%}
-#view{min-width:0}
-#view :where(.row,.chips,.tabs,.chtabs){max-width:100%}
-.chips,.chtabs,.tabs,.chslide,.hstrip{scrollbar-width:none}
-.chips::-webkit-scrollbar,.chtabs::-webkit-scrollbar,.tabs::-webkit-scrollbar,.chslide::-webkit-scrollbar,.hstrip::-webkit-scrollbar{display:none}
-.chips,.chtabs,.tabs{overflow-x:auto;overscroll-behavior-x:contain;flex-wrap:nowrap}
-.chips>* ,.chtabs>* ,.tabs>*{flex:0 0 auto}
+/* ========== v49: tata letak responsif ========== */
 .field{min-width:0;max-width:100%}
-img{height:auto}
+#view{min-width:0}
+.tabs,.chtabs,.chslide,.hstrip{overscroll-behavior-x:contain;scrollbar-width:none}
+.tabs::-webkit-scrollbar,.chtabs::-webkit-scrollbar,.chslide::-webkit-scrollbar,.hstrip::-webkit-scrollbar{display:none}
+.tabs>*,.chtabs>*{flex:0 0 auto}
+.chhead>div{min-width:0;flex:1}.chhead h2{overflow-wrap:anywhere}
+dialog:not(.sheet):not(.full){max-height:calc(100dvh - 24px);overflow:auto}
+:where(a,button,summary,input,select):focus-visible{outline:2px solid var(--p);outline-offset:2px}
+@media(hover:hover){:where(.card,.mini,.chrow,.btn,.chip,.tab):hover{filter:brightness(1.05)}}
+
+/* HP tegak: konten selebar layar */
 @media(max-width:760px){
-  body{overflow-x:hidden}
-  #view{padding-left:clamp(10px,2.5vw,18px);padding-right:clamp(10px,2.5vw,18px)}
-  .top{gap:8px}
-  .top .brand{flex:0 0 auto}
-  .top form,.top #sf{min-width:0;max-width:100%}
-  .top input{min-width:0}
-  .grid,.cards,.feed{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .watch{display:block}
-  .watch>aside{width:100%;max-width:none}
-  .chhead{flex-wrap:wrap;align-items:center;gap:12px}
-  .chhead>div{min-width:0;flex:1}
-  .chhead h2{overflow-wrap:anywhere}
-  .chban{width:100%;height:auto;max-height:180px;object-fit:cover}
-  .chtabs{gap:18px}
-  .chslide{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px}
-  .chslide>*{flex:0 0 min(72vw,250px);scroll-snap-align:start}
-  .row{flex-wrap:wrap}
-  .row>.field{flex:1 1 130px}
-  #dlg.full[open]{padding-left:14px;padding-right:14px}
+  body{overflow-x:clip}
+  .shell{display:block}
+  .win{padding:0 0 24px}
+  .top,body .top{margin:0;padding:10px 12px 8px;gap:8px}
+  .tabs{margin:0 -12px;padding:2px 12px}
+  #view,.win footer{padding-left:12px;padding-right:12px}
+  .slot{margin:0 -12px}
 }
-@media(max-width:480px){
-  #view{padding-left:10px;padding-right:10px}
-  .grid,.cards,.feed{grid-template-columns:minmax(0,1fr)}
-  .card{min-width:0}
-  .top{flex-wrap:wrap}
-  .top form,.top #sf{order:3;flex:1 1 100%;width:100%}
-  .chhead .chav{width:64px;height:64px;flex:0 0 64px}
-  .chhead h2{font-size:1.15rem}
-  .chhead p{font-size:.78rem}
-  .chrow{gap:9px}
-  .chrow .th{width: min(38vw,160px);flex:0 0 min(38vw,160px)}
-  .chrow .tx{min-width:0}
-  .chrow .tx b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .watch .slot{width:100%}
-  .acts{gap:6px;flex-wrap:wrap}
-  .btn,.chip{max-width:100%}
-  .custom .row{gap:7px}
-}
-@media(min-width:761px) and (max-width:1100px){
-  .grid,.cards,.feed{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .watch{grid-template-columns:minmax(0,1fr) minmax(250px,32%)}
-}
-@media(hover:hover){
-  :where(.card,.mini,.chrow,.btn,.chip,.tab):hover{filter:brightness(1.04)}
-}
-@media(prefers-reduced-motion:reduce){
-  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+@media(max-width:599px){
+  html:not([data-cols="2"]) #view .grid>.card>.thumb,
+  html[data-list=compact] #view .grid>.sk{margin-left:0;margin-right:0}
+  html[data-list=big]:not([data-cols="2"]) #view .grid>.card>.thumb{margin:0 -12px;border-radius:0;box-shadow:none}
 }
 
-/* Kustomisasi per bagian dengan navigasi horizontal */
-.rail nav{background:var(--rail-bg,var(--sf))!important}
-.rail a{color:var(--rail-text,var(--mu))}
-.rail nav a.on{color:var(--rail-active,var(--p))!important}
-.rail nav a.on:after{background:var(--rail-active,var(--p))!important}
-#dlg.full .custom-nav{display:flex;gap:8px;overflow-x:auto;white-space:nowrap;padding:4px 2px 12px;scrollbar-width:none;flex:none}
+/* HP mendatar, tablet & desktop: kartu mengisi lebar tanpa lubang */
+@media(min-width:600px){
+  .mix{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));grid-auto-flow:row dense;gap:20px 16px}
+  .mix>.grid{display:contents}
+  .mix>:not(.grid){grid-column:1/-1;min-width:0}
+}
+@media(min-width:600px) and (max-width:1100px){
+  .grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+  html[data-list=compact] .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:600px){html[data-list=compact] .mix{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* HP mendatar (layar pendek): sidebar ramping menempel di kiri */
+@media(min-width:761px) and (max-height:600px){
+  body{padding:0}
+  .chd{margin-bottom:4px}#dlg.full .custom-nav{padding-bottom:6px}#dlg.full .custom+.row{margin-top:6px!important}
+  #dlg.full .custom+.row .btn{padding:6px 16px}
+  .shell{gap:0;max-width:none}
+  .rail{top:0;height:100vh;height:100dvh;flex:none;width:calc(60px + env(safe-area-inset-left));gap:0}
+  .rail nav{height:100%;max-height:none;border-radius:0;border-width:0 1px 0 0;box-shadow:none;padding:6px 6px 6px calc(6px + env(safe-area-inset-left));justify-content:safe center}
+  .rail a,.rail button{height:42px;min-height:42px;flex:none;padding:0 13px}
+  .rail.open{width:calc(190px + env(safe-area-inset-left))}
+  .win{border-radius:0;padding:0 calc(14px + env(safe-area-inset-right)) 20px 14px}
+  .top{padding:8px 0}
+}
+
+/* Warna sidebar (diatur lewat Kustomisasi > Sidebar) */
+.rail nav{background:var(--rail-bg,var(--sf))}
+.rail nav a,.rail nav button{color:var(--rail-text,var(--mu))}
+.rail nav a.on{background:var(--rail-active,var(--p));color:#fff}
+@media(max-width:760px){
+  .rail nav a.on{background:none;color:var(--rail-active,var(--p))}
+  .rail nav a.on:after{background:var(--rail-active,var(--p))}
+}
+
+/* Panel Kustomisasi */
+#dlg.full .custom-nav{display:flex;gap:8px;overflow-x:auto;white-space:nowrap;padding:4px 2px 12px;scrollbar-width:none;flex:none;overscroll-behavior-x:contain}
 #dlg.full .custom-nav::-webkit-scrollbar{display:none}
 #dlg.full .custom-nav .btn{flex:0 0 auto;padding:8px 14px;font-size:12px}
-#dlg.full .custom-section{margin:0 0 12px;padding:14px;background:var(--cd);border:1px solid var(--ln);border-radius:16px}
+#dlg.full .custom{overflow:auto}
+#dlg.full .custom-section{padding:2px 0 12px}
 #dlg.full .custom-section[hidden]{display:none}
-#dlg.full .custom-section h4{font:700 14px 'Plus Jakarta Sans',sans-serif;margin-bottom:8px}
-#dlg.full .custom-section .opt{padding-bottom:4px}
+#dlg.full .custom-section h4{font:700 15px 'Plus Jakarta Sans',sans-serif}
+.icopick{display:flex;flex-wrap:wrap;gap:6px}
+.icopick .btn{width:42px;height:42px;padding:0;justify-content:center;border-radius:12px}
+.colors{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font-size:12px}
+.colors label{display:grid;justify-items:center;gap:6px}
+@media(min-width:761px){#dlg.full[open]{padding-left:max(16px,calc(50% - 360px));padding-right:max(16px,calc(50% - 360px))}}
 
 </style>
 <script>
