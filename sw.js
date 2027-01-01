@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vidora-shell-v30';
+const CACHE_NAME = 'vidora-shell-v31';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192-v21.png', './icons/icon-512-v21.png', './icons/logo-v21.png', './icons/mascot-v25.png', 'https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js'];
 
 self.addEventListener('install', event => {
@@ -53,7 +53,7 @@ self.addEventListener('push', event => {
   let d = {};
   try { d = event.data.json(); } catch {}
   event.waitUntil(self.registration.showNotification(d.title || 'VIDORA', {
-    body: d.body || 'Ada video baru', icon: d.icon || './icons/icon-192-v21.png', tag: d.tag, data: { url: d.url || './' }
+    body: d.body || 'Ada video baru', icon: d.icon || './icons/icon-192-v21.png', tag: d.tag, renotify: !!d.tag, vibrate: [200, 100, 200], data: { url: d.url || './' }
   }));
 });
 
