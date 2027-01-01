@@ -329,11 +329,57 @@ dialog[open]{animation:up .25s ease-out}
 @keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(230%)}}
 @keyframes bye{to{visibility:hidden}}
 @media(prefers-reduced-motion:reduce){#splash{transition:none}#splash *,#splash i:after{animation:none!important}}
+.chip.live.dur{background:#e5283e}
+.chip.dur.replay{background:#8f0d16;color:#fff}
+/* ========== Animasi refresh ========== */
+.ptr{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:12px}
+.ptr img{width:52px;flex:none;transform:rotate(calc(var(--k,0)*360deg)) scale(calc(.5 + var(--k,0)*.5))}
+.ptr.ready{color:var(--p);font-weight:600}.ptr.ready img{animation:m-shake .4s linear infinite}
+#rf{position:fixed;left:50%;top:84px;z-index:45;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 18px 8px 12px;border-radius:40px;background:var(--sf);border:1px solid var(--ln);box-shadow:var(--sh);font-weight:600;font-size:12.5px;white-space:nowrap;animation:rf-in .3s ease-out}
+#rf img{width:46px;animation:m-run .5s ease-in-out infinite}
+#rf.bye{opacity:0;transform:translate(-50%,-20px);transition:.3s}
+@keyframes rf-in{from{opacity:0;transform:translate(-50%,-30px)}}
+@keyframes m-run{0%,100%{transform:rotate(-8deg) scale(1.06,.94)}50%{transform:translateY(-8px) rotate(8deg)}}
+@keyframes m-shake{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+@media(prefers-reduced-motion:reduce){#rf,#rf img,.ptr img{animation:none!important}}
+/* ========== Kustomisasi ========== */
+.opt{margin-top:14px}.opt>b{display:block;font-size:12.5px;margin-bottom:6px}
+.opt .row .btn{padding:7px 14px;font-size:12.5px}
+.opt .btn.on{background:var(--soft);border-color:var(--p);color:var(--p)}
+.sw{width:36px;height:36px;border-radius:50%;border:3px solid var(--sf);box-shadow:0 0 0 1px var(--ln)}.sw.on{box-shadow:0 0 0 2px var(--tx)}
+#dlg .custom{max-height:65vh;overflow:auto;padding:2px}
+html[data-list=compact] .grid{gap:14px}
+html[data-list=compact] .grid .card:has(.meta){display:flex;gap:10px;align-items:flex-start}
+html[data-list=compact] .grid .card .thumb{flex:0 0 44%;max-width:220px;border-radius:10px}
+html[data-list=compact] .grid .card .meta{flex:1;min-width:0;padding:0;gap:4px}
+html[data-list=compact] .grid .card .meta>a{display:none}
+html[data-list=compact] .grid .views{top:5px;font-size:10px;padding:1px 6px}
+html[data-list=compact] .grid .chip.dur{right:5px;bottom:5px;font-size:10px;padding:0 5px}
+html[data-corner=square] :is(.thumb,.panel,.btn,.chip,.tab,.search,.resume,.rail nav,.sk,.empty,dialog,.hstrip img){border-radius:4px!important}
+html[data-anim=off] *,html[data-anim=off] *:before,html[data-anim=off] *:after{animation:none!important;transition:none!important}
+html[data-mascot=off] :is(.mascot,.ptr img,#rf img){display:none!important}
+/* ========== Maskot ========== */
+.mascot{position:relative;display:inline-block;width:120px;border:0;padding:0;background:none;-webkit-tap-highlight-color:transparent}
+.mascot img{display:block;width:100%;transform-origin:50% 100%;animation:m-idle 3.6s ease-in-out infinite}
+.mascot:after{content:"";display:block;width:68%;height:9px;margin:4px auto 0;border-radius:50%;background:rgba(0,0,0,.16);animation:m-shadow 3.6s ease-in-out infinite}
+.mascot.jump img{animation:m-jump .8s ease-out}
+.empty .mascot{width:104px;display:block;margin:0 auto 10px}
+#splash .mascot{width:160px;animation:m-walk 2.4s ease-in-out infinite}
+#splash .mascot img{height:auto;border-radius:0;background:none;box-shadow:none;animation:m-drop .6s ease-in backwards,m-hop .8s .6s ease-in-out infinite}
+#splash .mascot:after{animation:m-hopsh .8s .6s ease-in-out infinite}
+@keyframes m-drop{from{transform:translateY(-55vh) scale(.9,1.15)}}
+@keyframes m-hop{0%,100%{transform:scale(1.1,.9)}20%{transform:translateY(-4px) scale(.95,1.06) rotate(-4deg)}50%{transform:translateY(-26px) rotate(4deg)}80%{transform:translateY(-4px) scale(.96,1.05)}}
+@keyframes m-hopsh{50%{transform:scale(.6);opacity:.5}}
+@keyframes m-walk{25%{transform:translateX(-22px)}75%{transform:translateX(22px)}}
+@keyframes m-idle{0%,60%,100%{transform:none}10%{transform:scale(1.04,.96)}30%{transform:translateY(-10px) rotate(-5deg)}45%{transform:translateY(-6px) rotate(5deg)}}
+@keyframes m-shadow{30%,45%{transform:scale(.8);opacity:.6}}
+@keyframes m-jump{15%{transform:scale(1.15,.82)}45%{transform:translateY(-34px) rotate(180deg)}75%{transform:translateY(-6px) rotate(360deg)}85%{transform:rotate(360deg) scale(1.1,.9)}100%{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.mascot,.mascot img,.mascot:after{animation:none!important}}
 </style>
 <script>try{const t=JSON.parse(localStorage.getItem("vd_theme"));document.documentElement.dataset.theme=t==="dark"?"dark":"light"}catch{document.documentElement.dataset.theme="light"}</script>
 </head>
 <body>
-<div id="splash" role="status" aria-label="Memuat VIDORA"><img src="./icons/logo-v21.png" alt=""><b>VIDORA</b><i></i></div>
+<div id="splash" role="status" aria-label="Memuat VIDORA"><span class="mascot"><img src="./icons/mascot-v25.png" alt=""></span><b>VIDORA</b><i></i></div>
 <div class="shell">
   <aside class="rail" id="rail"></aside>
   <div class="win">
@@ -396,9 +442,9 @@ async function api(path,params,ttl=60){
   store.set('cache',c);return d;
 }
 const norm=v=>{const s=v.snippet||{},id=typeof v.id==='string'?v.id:v.id.videoId,t=s.thumbnails||{};
- return cache[id]={id,title:s.title||'Tanpa judul',channel:s.channelTitle||'',channelId:s.channelId||'',date:s.publishedAt||'',desc:s.description||'',cat:s.categoryId||'',live:s.liveBroadcastContent||'none',
+ return cache[id]={id,title:s.title||'Tanpa judul',channel:s.channelTitle||'',channelId:s.channelId||'',date:s.publishedAt||'',desc:s.description||'',cat:s.categoryId||'',live:s.liveBroadcastContent||'none',was:!!v.liveStreamingDetails,
  thumb:(t.medium||t.high||t.default||{}).url||`https://i.ytimg.com/vi/${id}/mqdefault.jpg`,views:v.statistics?.viewCount,likes:v.statistics?.likeCount,dur:v.contentDetails?.duration,embed:v.status?.embeddable,w:+v.player?.embedWidth||0,h:+v.player?.embedHeight||0}};
-async function byIds(ids){if(!ids.length)return[];const d=await api('videos',{part:'snippet,statistics,contentDetails,status,player',maxHeight:720,id:ids.join(',')},5);return d.items.map(norm)}
+async function byIds(ids){if(!ids.length)return[];const d=await api('videos',{part:'snippet,statistics,contentDetails,status,player,liveStreamingDetails',maxHeight:720,id:ids.join(',')},5);return d.items.map(norm)}
 async function search(p){
   const d=await api('search',{part:'snippet',type:'video',maxResults:24,videoEmbeddable:'true',regionCode:store.get('region','ID'),safeSearch:'moderate',...p},180);
   const ids=d.items.map(i=>i.id.videoId).filter(Boolean),full=await byIds(ids);
@@ -419,7 +465,7 @@ async function channelVideos(id,pageToken){
  return {items:(await byIds(d.items.map(x=>x.contentDetails?.videoId).filter(Boolean))).filter(v=>!isShort(v)),next:d.nextPageToken};
 }
 async function popular(cat,pageToken){
-  try{const d=await api('videos',{part:'snippet,statistics,contentDetails,status,player',maxHeight:720,chart:'mostPopular',maxResults:24,regionCode:store.get('region','ID'),videoCategoryId:cat,pageToken},10);
+  try{const d=await api('videos',{part:'snippet,statistics,contentDetails,status,player,liveStreamingDetails',maxHeight:720,chart:'mostPopular',maxResults:24,regionCode:store.get('region','ID'),videoCategoryId:cat,pageToken},10);
     if(d.items.length)return{items:d.items.map(norm).filter(v=>!isShort(v)),next:d.nextPageToken};
   }catch(e){if(!cat||!(e.status===404||e.status===400&&/NotFound|chart/i.test(e.why)))throw e}
   return search({videoCategoryId:cat,order:'viewCount',pageToken});  // kategori tanpa chart
@@ -463,14 +509,16 @@ const link=(id,pl)=>`#/watch/${encodeURIComponent(id)}${pl?'/'+pl:''}`;
 function card(v,o={}){
   const h=hist().find(x=>x.id===v.id),pct=h&&h.len?Math.min(100,h.pos/h.len*100):0;
   return`<article class="card"><a class="thumb ${v.live==='live'?'is-live':''}" href="${link(v.id,o.pl)}" aria-label="Putar ${esc(v.title)}"><img src="${esc(v.thumb)}" alt="" loading="lazy">
-  ${liveChip(v)?liveChip(v).replace('chip','chip dur'):v.dur?`<span class="chip dur">${dur(v.dur)}</span>`:''}${v.views!=null?`<span class="views">${ic('eye')}${short(v.views)}</span>`:''}${pct>2?`<span class="bar" style="width:${pct}%"></span>`:''}</a>
+  ${liveChip(v)?liveChip(v).replace('chip','chip dur'):v.dur?`<span class="chip dur${v.was?' replay':''}">${v.was?'Siaran ulang · ':''}${dur(v.dur)}</span>`:''}${v.views!=null?`<span class="views">${ic('eye')}${short(v.views)}</span>`:''}${pct>2?`<span class="bar" style="width:${pct}%"></span>`:''}</a>
   <div class="meta">${v.channelId?`<a href="#/channel/${encodeURIComponent(v.channelId)}" aria-label="Channel ${esc(v.channel)}">${avatar(v)}</a>`:''}<div><b>${esc(v.title)}</b><small>${[esc(v.channel),ago(v.date)].filter(Boolean).join(' · ')}</small></div>
   <button class="icon" data-act="add" data-id="${esc(v.id)}" aria-label="Opsi video">${ic('ellipsis-vertical')}</button>
   ${o.rm?`<button class="icon" data-act="${o.rm}" data-id="${esc(v.id)}" data-pl="${o.pl||''}" aria-label="Hapus">${ic('trash-2')}</button>`:''}</div></article>`}
 const grid=(a,o)=>`<div class="grid">${a.map(v=>card(v,o)).join('')}</div>`;
 const mini=v=>`<a class="mini" href="${link(v.id)}"><img src="${esc(v.thumb)}" alt="" loading="lazy"><div><b>${esc(v.title)}</b><small>${v.live==='live'?'<span class="chip live lbl">LIVE</span>':''}${esc(v.channel)}</small></div>${ic('circle-play')}</a>`;
 const skel=(n=8)=>`<div class="grid">${'<div class="sk"></div>'.repeat(n)}</div>`;
-const empty=(i,t,extra='')=>`<div class="empty">${ic(i)}<p>${t}</p>${extra}</div>`;
+const mascot=()=>'<button type="button" class="mascot" aria-label="Maskot VIDORA"><img src="./icons/mascot-v25.png" alt=""></button>';
+document.addEventListener('click',e=>{const m=e.target.closest('button.mascot');if(!m||m.classList.contains('jump'))return;m.classList.add('jump');setTimeout(()=>m.classList.remove('jump'),800)});
+const empty=(i,t,extra='')=>`<div class="empty">${mascot()}<p>${t}</p>${extra}</div>`;
 const errBox=e=>`<div class="note err" role="alert">${ic('triangle-alert')}<span style="flex:1">${esc(e.message)}</span><button class="btn" data-act="retry">Coba lagi</button><a class="btn" href="#/settings">Pengaturan</a></div>`;
 const noKey=()=>`<div class="note">${ic('key-round')}<span style="flex:1">Isi <b>YouTube API key</b> untuk memuat video asli. Tanpa key, Anda tetap bisa menempel link YouTube di kolom pencarian.</span><a class="btn pri" href="#/settings">Isi API key</a></div>`;
 function head(title,right=''){return`<div class="head">${title.startsWith('<h3')?title:`<h2>${title}</h2>`}${right}</div>`}
@@ -653,7 +701,7 @@ const pages={
   const view=$('#view'),t=token;homeLive=false;
   const saved=store.get('home',{})[cat],pos=store.get('homepos',{})[cat];
   const keep=!refresh&&saved?.length;
-  view.innerHTML=(store.get('key','')?'':noKey())+`<div class="ptr" id="ptr"></div><section>${head('Mungkin Anda suka',`<div class="row"><button class="chip" id="shufHome">${ic('refresh-cw')}Refresh</button></div>`)}<div id="feed"></div></section>`;
+  view.innerHTML=(store.get('key','')?'':noKey())+`<div class="ptr" id="ptr"></div><section>${head('Mungkin Anda suka')}<div id="feed"></div></section>`;
   if(!store.get('key','')){$('#feed').innerHTML=skel(4);return}
   let list=[],fail;
   $('#feed').innerHTML=skel();
@@ -661,7 +709,6 @@ const pages={
     if(!keep){store.set('home',{...store.get('home',{}),[cat]:list.slice(0,120).map(v=>({...slim(v),live:v.live}))});store.set('homepos',{...store.get('homepos',{}),[cat]:null});window.scrollTo(0,0)}}
   }catch(e){fail=e}
   if(t!==token)return;
-  $('#shufHome').onclick=()=>{token++;pages[''](cat,true)};
   await feed($('#feed'),async p=>{if(fail)throw fail;const i=p||0,size=!p&&keep?Math.max(24,pos?.n||0):24,items=list.slice(i,i+size);markSeen(items.slice(0,12));return{items,next:i+size<list.length?i+size:undefined}});
   if(t!==token)return;
   if(keep&&pos)window.scrollTo(0,pos.y);
@@ -714,7 +761,7 @@ const pages={
   if(!/^[\w-]{11}$/.test(id||'')){P.stop();view.innerHTML=empty('video-off','ID video tidak valid.');return}
   let v=cache[id]||find(id)||{id,title:'Video YouTube',channel:'',desc:'',date:'',thumb:`https://i.ytimg.com/vi/${id}/mqdefault.jpg`};cache[id]=v;
   const pl=lists().find(p=>p.id===plId);
-  view.innerHTML=`<div class="watch"><div><div class="slot"></div><div id="perr"></div><div id="info"></div><div id="chat"></div><div id="cm"></div></div><aside class="panel"><div id="qbox"></div>${head(`<h3>${pl?'Playlist: '+esc(pl.name):'Rekomendasi'}</h3>`,pl?'':`<button class="chip" id="shuf">${ic('refresh-cw')}Refresh</button>`)}<div id="rel">${pl?pl.items.map(x=>`<a class="mini" href="${link(x.id,pl.id)}"><img src="${esc(x.thumb)}" alt=""><div><b>${x.id===id?'▶ ':''}${esc(x.title)}</b><small>${esc(x.channel)}</small></div></a>`).join(''):'<p class="muted">Memuat…</p>'}</div></aside></div>`;
+  view.innerHTML=`<div class="watch"><div><div class="slot"></div><div id="perr"></div><div id="info"></div><div id="chat"></div><div id="cm"></div></div><aside class="${pl?'panel':'recs'}"><div id="qbox"></div>${head(`<h3>${pl?'Playlist: '+esc(pl.name):'Rekomendasi'}</h3>`)}<div id="rel">${pl?pl.items.map(x=>`<a class="mini" href="${link(x.id,pl.id)}"><img src="${esc(x.thumb)}" alt=""><div><b>${x.id===id?'▶ ':''}${esc(x.title)}</b><small>${esc(x.channel)}</small></div></a>`).join(''):'<p class="muted">Memuat…</p>'}</div></aside></div>`;
   let open=false;
   const info=()=>{const ch=v.channelId?`#/channel/${encodeURIComponent(v.channelId)}`:'',on=v.channelId&&isFollow(v.channelId);
    $('#info').innerHTML=`<h1 class="title">${liveChip(v).replace('chip','chip lbl')}${esc(v.title)}</h1><div class="vpill">${v.views!=null?`<b>${ic('eye')}${new Intl.NumberFormat('id').format(+v.views)} x ditonton</b>`:''}<span>${ago(v.date)}</span></div>
@@ -730,7 +777,9 @@ const pages={
    if(!f){$('#perr').innerHTML=errBox(new Error('Video tidak tersedia (dihapus atau privat).'));icons();return}
    Object.assign(v,f);cache[id]=v;info();saveHist(v);P.meta(v);comments(id,t);if(v.live==='live')chatButton(id,t);
    api('channels',{part:'statistics',id:v.channelId},1440).then(c=>{const n=c.items[0]?.statistics?.subscriberCount;if(n&&t===token){v.subs=short(n)+' subscriber';info()}}).catch(()=>{});
-   if(!pl){const show=async again=>{const btn=$('#shuf');if(btn)btn.disabled=true;const rel=await P.related(v,again);if(t!==token)return;$('#rel').innerHTML=relList(rel);if(btn)btn.disabled=false;icons()};$('#shuf').onclick=()=>show(true);await show()}
+   if(!pl){const show=async again=>{const rel=await P.related(v,again);if(t!==token)return;$('#rel').innerHTML=relList(rel);icons()};await show();
+    // ganti otomatis tiap 1 menit; ditunda saat layar mati, layar penuh, atau menu terbuka
+    const timer=setInterval(()=>{if(t!==token)return clearInterval(timer);if(!document.hidden&&!document.fullscreenElement&&!$('#dlg').open)show(true).catch(()=>{})},60000)}
    else if(P.cur)P.related(v);
   }catch(e){if(t===token){$('#perr').innerHTML=errBox(e);icons()}}
  },
@@ -741,7 +790,7 @@ const pages={
  async channel(id,tab=''){
   const t=token,base='#/channel/'+encodeURIComponent(id);
   $('#view').innerHTML=head('Channel')+'<div id="channelInfo" class="panel">Memuat informasi channel…</div>'
-   +`<div class="chips">${[['','Video'],['playlist','Playlist'],['about','Tentang']].map(([k,l])=>`<a class="chip ${k===tab?'sel':''}" href="${base}${k?'/'+k:''}">${l}</a>`).join('')}</div><div id="feed"></div>`;
+   +`<div class="chips">${[['','Video'],['live','Live'],['playlist','Playlist'],['about','Tentang']].map(([k,l])=>`<a class="chip ${k===tab?'sel':''}" href="${base}${k?'/'+k:''}">${l}</a>`).join('')}</div><div id="feed"></div>`;
   try{
    const c=(await api('channels',{part:'snippet,statistics,contentDetails',id},600)).items[0];if(t!==token)return;
    if(!c){$('#channelInfo').innerHTML=empty('user-round-x','Channel tidak ditemukan.');icons();return}
@@ -751,7 +800,17 @@ const pages={
    if(tab==='about')$('#feed').innerHTML=`<div class="panel"><p class="desc">${rich(sn.description||'Belum ada deskripsi.')}</p><p class="muted" style="margin-top:12px">Bergabung ${sn.publishedAt?new Date(sn.publishedAt).toLocaleDateString('id',{dateStyle:'long'}):'-'} · ${new Intl.NumberFormat('id').format(+st.viewCount||0)} x ditonton${sn.country?' · '+esc(sn.country):''}</p></div>`;
    else if(tab==='playlist')await feed($('#feed'),async p=>{const d=await api('playlists',{part:'snippet',channelId:id,maxResults:24,pageToken:p},120);
      return{items:d.items.map(x=>({id:x.id,title:x.snippet.title,channel:x.snippet.channelTitle,thumb:x.snippet.thumbnails?.medium?.url||''})),next:d.nextPageToken}},{empty:'Channel ini belum punya playlist.',render:plCards});
-   else if(c.contentDetails?.relatedPlaylists?.uploads)await feed($('#feed'),p=>channelVideos(id,p));
+   else if(c.contentDetails?.relatedPlaylists?.uploads){
+    const live=tab==='live',rank={live:0,upcoming:1,none:2};
+    await feed($('#feed'),async p=>{let r,next=p,items=[];
+     for(let i=0;i<4;i++){ // lewati halaman yang tidak berisi jenis ini (maks. 4, hemat kuota)
+      r=await channelVideos(id,next);next=r.next;items=r.items.filter(v=>(v.was||v.live!=='none')===live);
+      if(items.length||!next||t!==token)break;
+     }
+     if(live)items.sort((a,b)=>rank[a.live]-rank[b.live]);
+     return{items,next};
+    },{empty:live?'Belum ada siaran live di daftar terbaru.':'Belum ada video di daftar terbaru.'});
+   }
   }catch(e){if(t===token){$('#channelInfo').innerHTML=errBox(e);icons()}}
  },
  async 'yt-playlists'(q=''){
@@ -822,7 +881,7 @@ const pages={
   const k=store.get('key','');
   $('#view').innerHTML=head('Pengaturan')+`<div class="panel"><h3>YouTube Data API v3</h3><p class="muted">Status: ${k?'✅ Key tersimpan':'⚠️ Belum dikonfigurasi'}. Key disimpan di browser ini saja.</p>
    <form class="row" id="kf" style="margin-top:10px"><input class="field" id="key" type="password" style="flex:1" placeholder="${k?'Tersimpan — isi untuk mengganti':'Tempel API key'}" autocomplete="off" aria-label="API key"><button class="btn pri">Simpan & tes</button>${k?'<button type="button" class="btn" data-act="delkey">Hapus key</button>':''}</form></div>
-   <div class="panel"><h3>Tampilan & wilayah</h3><div class="row" style="margin-top:10px"><button class="btn" data-act="theme">${ic('sun-moon')}Ganti tema gelap/terang</button><label>Wilayah <select class="field" id="reg">${['ID','US','JP','KR','GB','MY','SG','IN'].map(r=>`<option>${r}</option>`).join('')}</select></label></div></div>
+   <div class="panel"><h3>Tampilan & wilayah</h3><div class="row" style="margin-top:10px"><button class="btn pri" data-act="custom">${ic('palette')}Kustomisasi tampilan</button><label>Wilayah <select class="field" id="reg">${['ID','US','JP','KR','GB','MY','SG','IN'].map(r=>`<option>${r}</option>`).join('')}</select></label></div></div>
    <div class="panel"><h3>Disembunyikan dari rekomendasi</h3><p class="muted">${hidden().v.length} video · ${hidden().c.length} channel</p><div class="row" style="margin-top:10px">${hidden().c.map(c=>`<button class="btn" data-act="unhidec" data-ch="${esc(c.id)}">${esc(c.name)}${ic('x')}</button>`).join('')}${hidden().v.length?'<button class="btn" data-act="unhidev">Tampilkan lagi semua video</button>':''}</div></div>
    ${statsPanel()}
    <div class="panel"><h3>Data</h3><div class="row" style="margin-top:10px"><button class="btn" data-act="clrh">Hapus riwayat</button><button class="btn" data-act="clrf">Hapus favorit</button><button class="btn" data-act="clrc">Kosongkan cache</button><button class="btn" data-act="exp">${ic('download')}Backup</button><a class="btn" href="#/about">${ic('info')}Tentang</a><label class="btn">${ic('upload')}Pulihkan<input type="file" id="imp" accept=".json" hidden></label></div></div>`;
@@ -835,7 +894,7 @@ const pages={
     const f=a=>(Array.isArray(a)?a:[]).filter(ok).map(clean);
     store.set('fav',f(d.fav));store.set('hist',f(d.hist));store.set('pl',(d.pl||[]).map((p,i)=>({id:'p'+Date.now()+i,name:String(p.name),items:f(p.items)})));store.set('later',f(d.later));store.set('hide',{v:(d.hide?.v||[]).filter(x=>/^[\w-]{11}$/.test(x)),c:(d.hide?.c||[]).filter(c=>c&&/^UC[\w-]{22}$/.test(c.id)).map(c=>({id:c.id,name:String(c.name)}))});store.set('follow',(d.follow||[]).filter(c=>c&&/^UC[\w-]{22}$/.test(c.id)).map(c=>({id:c.id,name:String(c.name),thumb:/^https:\/\/yt\d\.(ggpht|googleusercontent)\.com\//.test(c.thumb)?c.thumb:'',seen:{...c.seen}})));if(d.stats){const num=n=>Math.max(0,+n||0);store.set('stats',Object.fromEntries(Object.entries(d.stats).filter(([k])=>/^\d{4}-\d\d-\d\d$/.test(k)).map(([k,x])=>[k,{t:num(x?.t),c:Object.fromEntries(Object.entries(x?.c||{}).map(([id,c])=>[id,[String(c?.[0]),num(c?.[1])]]))}])))}toast('Data dipulihkan')}catch{toast('File backup tidak valid')}};
  },
- about(){$('#view').innerHTML=head('Tentang VIDORA')+`<div class="panel"><p><b>VIDORA v24</b> — Your Personal Video Universe.</p><p class="muted" style="margin-top:8px">Aplikasi pribadi untuk menemukan dan menonton video lewat YouTube Data API v3 dan IFrame Player resmi. Tidak mengunduh atau mengekstrak video.</p></div>`}
+ about(){$('#view').innerHTML=head('Tentang VIDORA')+`<div class="panel"><p><b>VIDORA v29</b> — Your Personal Video Universe.</p><p class="muted" style="margin-top:8px">Aplikasi pribadi untuk menemukan dan menonton video lewat YouTube Data API v3 dan IFrame Player resmi. Tidak mengunduh atau mengekstrak video.</p></div>`}
 };
 const plCards=a=>`<div class="grid">${a.map(x=>`<article class="card"><a class="thumb" href="#/yt-playlist/${encodeURIComponent(x.id)}"><img src="${esc(x.thumb)}" alt="" loading="lazy"></a><div class="meta"><div><b>${esc(x.title)}</b><small>${esc(x.channel)}</small></div></div></article>`).join('')}</div>`;
 function playlistCards(){const l=lists();return l.length?`<div class="grid">${l.map(p=>`<article class="card"><a class="thumb" href="#/playlists/${p.id}">${p.items[0]?`<img src="${esc(p.items[0].thumb)}" alt="">`:''}<span class="chip dur">${p.items.length} video</span></a><div class="meta"><div><b>${esc(p.name)}</b></div></div></article>`).join('')}</div>`:empty('list-video','Belum ada playlist.')}
@@ -921,7 +980,7 @@ function queuePanel(){
   const el=$('#qbox');if(!el)return;const q=queue();
   el.innerHTML=q.length?`<div class="head"><h3>Antrean (${q.length})</h3></div>${q.map(v=>`<div class="mrow">${mini(v)}<button class="icon" data-act="unq" data-id="${esc(v.id)}" aria-label="Hapus dari antrean">${ic('x')}</button></div>`).join('')}`:'';icons();
 }
-const relList=a=>a.map(v=>`<div class="mrow">${mini(v)}<button class="icon" data-act="add" data-id="${esc(v.id)}" aria-label="Opsi video">${ic('ellipsis-vertical')}</button></div>`).join('')||'<p class="muted">Belum ada rekomendasi.</p>';
+const relList=a=>a.length?grid(a):'<p class="muted">Belum ada rekomendasi.</p>';
 
 /* ---------- Player (IFrame API): satu player, tidak dimuat ulang saat pindah halaman ---------- */
 let ytReady;
@@ -1208,10 +1267,36 @@ function addDialog(id){
   if(pid==='*later'){toggleLater(id);if(!location.hash.startsWith('#/watch'))route();return}
   if(pid==='*nope'||pid==='*block'){const h=hidden();if(pid==='*nope')h.v=[...new Set([...h.v,id])].slice(-500);else if(!h.c.some(c=>c.id===v.channelId))h.c.push({id:v.channelId,name:v.channel});store.set('hide',h);
    toast(pid==='*nope'?'Video tidak akan direkomendasikan':'Channel disembunyikan dari rekomendasi');
-   document.querySelectorAll(`#rel [data-id="${id}"]`).forEach(x=>x.closest('.mrow')?.remove());if(['','#','#/'].includes(location.hash)||location.hash.startsWith('#//'))route();return}
+   document.querySelectorAll(`#rel [data-id="${id}"]`).forEach(x=>x.closest('.card,.mrow')?.remove());if(['','#','#/'].includes(location.hash)||location.hash.startsWith('#//'))route();return}
   if(pid==='new'){const p=await newList();if(!p)return;pid=p.id}
   const all=lists(),p=all.find(x=>x.id===pid),has=p.items.some(x=>x.id===id);p.items=has?p.items.filter(x=>x.id!==id):[...p.items,slim(v)];store.set('pl',all);toast(has?'Dihapus dari playlist':'Disimpan ke playlist');if(!location.hash.startsWith('#/watch'))route()});
  if(!d.open)d.showModal();icons();
+}
+
+/* ---------- Kustomisasi tampilan ---------- */
+const ACCENT={merah:['Merah','#e8101f','#ffe3e5'],biru:['Biru','#0a66e8','#e0edff'],hijau:['Hijau','#0b8a4a','#dcf3e7'],ungu:['Ungu','#7b3fe4','#ece3fd'],oranye:['Oranye','#d35400','#ffeadb'],pink:['Pink','#d6247a','#fde2ef']};
+const uiPref=()=>({accent:'merah',list:'big',corner:'round',anim:'on',mascot:'on',...store.get('ui',{})});
+function applyUi(){
+  const u=uiPref(),h=document.documentElement,a=ACCENT[u.accent]||ACCENT.merah,dark=h.dataset.theme==='dark';
+  if(u.accent==='merah')['--p','--s','--soft'].forEach(k=>h.style.removeProperty(k));
+  else{h.style.setProperty('--p',a[1]);h.style.setProperty('--s',a[1]);h.style.setProperty('--soft',dark?a[1]+'33':a[2])}
+  for(const k of['list','corner','anim','mascot'])h.dataset[k]=u[k];
+}
+function customDialog(){
+  const d=$('#dlg'),u=uiPref(),theme=document.documentElement.dataset.theme;d.onclose=null;
+  const group=(title,k,cur,opts)=>`<div class="opt"><b>${title}</b><div class="row">${opts.map(([v,l])=>`<button type="button" class="btn ${v===cur?'on':''}" data-k="${k}" data-v="${v}" aria-pressed="${v===cur}">${l}</button>`).join('')}</div></div>`;
+  d.innerHTML=`<h3>Kustomisasi tampilan</h3><div class="custom">${group('Tema','theme',theme,[['light','Terang'],['dark','Gelap']])}
+   <div class="opt"><b>Warna aksen</b><div class="row">${Object.entries(ACCENT).map(([k,a])=>`<button type="button" class="sw ${k===u.accent?'on':''}" style="background:${a[1]}" data-k="accent" data-v="${k}" aria-label="${a[0]}" aria-pressed="${k===u.accent}"></button>`).join('')}</div></div>
+   ${group('Daftar video','list',u.list,[['big','Besar'],['compact','Ringkas']])}${group('Sudut','corner',u.corner,[['round','Membulat'],['square','Kotak']])}
+   ${group('Animasi','anim',u.anim,[['on','Nyala'],['off','Mati']])}${group('Maskot','mascot',u.mascot,[['on','Tampil'],['off','Sembunyi']])}</div>
+   <div class="row" style="margin-top:16px"><button type="button" class="btn pri" data-k="close">Selesai</button><button type="button" class="btn" data-k="reset">Kembalikan awal</button></div>`;
+  d.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{
+    const{k,v}=b.dataset;if(k==='close')return d.close();
+    if(k==='theme'||k==='reset'){const t=k==='reset'?'light':v;document.documentElement.dataset.theme=t;store.set('theme',t);paintTheme()}
+    if(k==='reset')store.set('ui',{});else if(k!=='theme')store.set('ui',{...uiPref(),[k]:v});
+    applyUi();const y=d.querySelector('.custom').scrollTop;customDialog();d.querySelector('.custom').scrollTop=y;
+  });
+  if(!d.open)d.showModal();
 }
 
 /* ---------- Aksi ---------- */
@@ -1240,7 +1325,7 @@ document.addEventListener('click',async e=>{
  if(act==='clrn')store.set('notes',[]);
  if(act==='fav'){const on=toggleFav(id);b.classList.toggle('on',on);if(location.hash.startsWith('#/watch')){b.innerHTML=ic('heart')+(on?'Favorit ✓':'Suka')+(cache[id]?.likes!=null?' · '+short(cache[id].likes):'');icons()}return}
  if(act==='rail'){$('#rail').classList.toggle('open');store.set('rail',$('#rail').classList.contains('open'));return}
- if(act==='theme'){const n=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=n;store.set('theme',n);paintTheme();return}
+ if(act==='custom')return customDialog();
  if(act==='new'){if(await newList())route();return}
  if(act==='ren'){const all=lists(),p=all.find(x=>x.id===pl),n=await ask('Ganti nama',p.name);if(n){p.name=n;store.set('pl',all);route()}return}
  if(act==='del'){if(sure('Hapus playlist ini?')){store.set('pl',lists().filter(x=>x.id!==pl));location.hash='#/playlists'}return}
@@ -1306,20 +1391,32 @@ function route(){
  icons();
 }
 const paintTheme=()=>$('meta[name=theme-color]').content=document.documentElement.dataset.theme==='light'?'#ffffff':'#0f0f12';
-document.documentElement.dataset.theme=store.get('theme','light');paintTheme();
+document.documentElement.dataset.theme=store.get('theme','light');paintTheme();applyUi();
 $('#rail').classList.toggle('open',store.get('rail',false));
 addEventListener('hashchange',route);
 const last=store.get('last','');
 if(last&&['','#','#/'].includes(location.hash)){history.replaceState(null,'','#/');history.pushState(null,'',last)}
 route();
-setTimeout(()=>{const x=$('#splash');x.classList.add('done');setTimeout(()=>x.remove(),400)},1200);
+setTimeout(()=>{const x=$('#splash');x.classList.add('done');setTimeout(()=>x.remove(),400)},2000);
+
+/* ---------- Animasi refresh ---------- */
+async function refreshHome(cat){
+  if($('#rf'))return;
+  const el=document.createElement('div');el.id='rf';el.setAttribute('role','status');
+  el.innerHTML='<img src="./icons/mascot-v25.png" alt="">Mencari video baru…';document.body.append(el);
+  token++;
+  try{await Promise.all([pages[''](cat,true),new Promise(ok=>setTimeout(ok,900))])}
+  finally{el.classList.add('bye');setTimeout(()=>el.remove(),300)}
+}
 
 /* ---------- Tarik ke bawah untuk refresh (Home) ---------- */
 let pullY=null,pullX=0,pull=0;
 addEventListener('touchstart',e=>{pull=0;pullY=scrollY<=0&&$('#ptr')&&e.touches.length===1&&!e.target.closest('#pbox,#op,dialog,#sug')?e.touches[0].clientY:null;pullX=e.touches[0].clientX},{passive:true});
 addEventListener('touchmove',e=>{if(pullY===null||!$('#ptr'))return;const dy=e.touches[0].clientY-pullY;pull=dy>Math.abs(e.touches[0].clientX-pullX)*1.5?dy:0;
-  const p=$('#ptr');p.style.height=Math.max(0,Math.min(pull/2,48))+'px';p.textContent=pull>110?'Lepas untuk refresh':'Tarik untuk refresh'},{passive:true});
-const pullEnd=ok=>{const p=$('#ptr');if(p)p.style.height='0';if(ok&&pullY!==null&&pull>110){token++;pages[''](location.hash.split('/')[2]||'',true)}pullY=null;pull=0};
+  const p=$('#ptr'),h=Math.max(0,Math.min(pull/2,84));
+  if(!p.firstChild)p.innerHTML='<img src="./icons/mascot-v25.png" alt=""><span></span>';
+  p.style.height=h+'px';p.style.setProperty('--k',Math.min(1,pull/110));p.classList.toggle('ready',pull>110);p.lastChild.textContent=pull>110?'Lepas untuk refresh':'Tarik untuk refresh'},{passive:true});
+const pullEnd=ok=>{const p=$('#ptr');if(p)p.style.height='0';if(ok&&pullY!==null&&pull>110)refreshHome(location.hash.split('/')[2]||'');pullY=null;pull=0};
 addEventListener('touchend',()=>pullEnd(true));addEventListener('touchcancel',()=>pullEnd(false));
 check();
 </script>
