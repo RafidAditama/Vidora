@@ -1221,7 +1221,7 @@ const pages={
     +opt('Hapus riwayat','Menghapus daftar video yang pernah ditonton.',act('clrh','history','Hapus riwayat'))
     +opt('Hapus favorit','Menghapus semua video favorit.',act('clrf','heart-off','Hapus favorit'))],
    tentang:['Tentang','Your Personal Video Universe.',
-     opt('VIDORA v79','Aplikasi pribadi untuk menemukan dan menonton video lewat YouTube Data API dan pemutar resmi YouTube. Tidak mengunduh video.','')]};
+     opt('VIDORA v80','Aplikasi pribadi untuk menemukan dan menonton video lewat YouTube Data API dan pemutar resmi YouTube. Tidak mengunduh video.','')]};
   $('#view').innerHTML=head('Pengaturan')
    +`<button type="button" class="shero" data-act="custom"><span class="sgi">${ic('palette')}</span><span class="sgt"><b>Kustomisasi tampilan</b><small>Warna, huruf, menu, dan panel pemutar</small></span>${ic('chevron-right')}</button>`
    +`<nav class="custom-nav setnav" aria-label="Bagian pengaturan">${Object.entries(tabs).map(([id,t])=>`<button type="button" class="btn ${id===setTab?'on':''}" data-tab="${id}">${t[0]}</button>`).join('')}</nav>`
@@ -1242,7 +1242,7 @@ const pages={
     if(d.ui&&typeof d.ui==='object'){const base=uiPref();store.set('ui',Object.fromEntries(Object.entries(d.ui).filter(([k,v])=>Object.hasOwn(base,k)&&typeof v===typeof base[k]&&v!==null)));applyUi()}
     if('auto'in d)store.set('auto',d.auto!==false);if(d.theme)setTheme(d.theme==='dark'?'dark':'light');store.set('hide',{v:(d.hide?.v||[]).filter(x=>/^[\w-]{11}$/.test(x)),c:(d.hide?.c||[]).filter(c=>c&&/^UC[\w-]{22}$/.test(c.id)).map(c=>({id:c.id,name:String(c.name)}))});store.set('follow',(d.follow||[]).filter(c=>c&&/^UC[\w-]{22}$/.test(c.id)).map(c=>({id:c.id,name:String(c.name),thumb:/^https:\/\/yt\d\.(ggpht|googleusercontent)\.com\//.test(c.thumb)?c.thumb:'',seen:{...c.seen}})));if(d.stats){const num=n=>Math.max(0,+n||0);store.set('stats',Object.fromEntries(Object.entries(d.stats).filter(([k])=>/^\d{4}-\d\d-\d\d$/.test(k)).map(([k,x])=>[k,{t:num(x?.t),c:Object.fromEntries(Object.entries(x?.c||{}).map(([id,c])=>[id,[String(c?.[0]),num(c?.[1])]]))}])))}toast('Data dipulihkan')}catch{toast('File backup tidak valid')}};
  },
- about(){$('#view').innerHTML=head('Tentang VIDORA')+`<div class="panel"><p><b>VIDORA v79</b> — Your Personal Video Universe.</p><p class="muted" style="margin-top:8px">Aplikasi pribadi untuk menemukan dan menonton video lewat YouTube Data API v3 dan IFrame Player resmi. Tidak mengunduh atau mengekstrak video.</p></div>`}
+ about(){$('#view').innerHTML=head('Tentang VIDORA')+`<div class="panel"><p><b>VIDORA v80</b> — Your Personal Video Universe.</p><p class="muted" style="margin-top:8px">Aplikasi pribadi untuk menemukan dan menonton video lewat YouTube Data API v3 dan IFrame Player resmi. Tidak mengunduh atau mengekstrak video.</p></div>`}
 };
 const plCards=a=>`<div class="grid">${a.map(x=>`<article class="card"><a class="thumb" href="#/yt-playlist/${encodeURIComponent(x.id)}"><img src="${esc(x.thumb)}" alt="" loading="lazy"></a><div class="meta"><div><b>${esc(x.title)}</b><small>${esc(x.channel)}</small></div></div></article>`).join('')}</div>`;
 function playlistCards(){const l=lists();return l.length?`<div class="grid">${l.map(p=>`<article class="card"><a class="thumb" href="#/playlists/${p.id}">${p.items[0]?`<img src="${esc(p.items[0].thumb)}" alt="">`:''}<span class="chip dur">${p.items.length} video</span></a><div class="meta"><div><b>${esc(p.name)}</b></div></div></article>`).join('')}</div>`:empty('list-video','Belum ada playlist.')}
@@ -1398,7 +1398,7 @@ const P=(()=>{
     try{await loadYT()}catch{making=false;return fail('Player YouTube gagal dimuat. Periksa koneksi / pemblokir iklan.')}
     if(g!==gen||!cur){making=false;if(cur&&!player)create();return}
     const start=(uiPref().resume==='off'?0:startAt(cur.v));loaded=cur.id;
-    player=new YT.Player('yt',{videoId:cur.id,playerVars:{autoplay:1,rel:0,playsinline:1,fs:document.fullscreenEnabled?0:1,...(start?{start}:{})},events:{
+    player=new YT.Player('yt',{videoId:cur.id,playerVars:{autoplay:1,rel:0,playsinline:1,fs:document.fullscreenEnabled?0:1,...(document.fullscreenEnabled?{controls:0,disablekb:1,iv_load_policy:3}:{}),...(start?{start}:{})},events:{
       onAutoplayBlocked(e){e.target.mute();e.target.playVideo();if($('#perr')){$('#perr').innerHTML=`<button class="btn pri" data-act="unmute" style="margin-top:12px">${ic('volume-2')}Nyalakan suara</button>`;icons()}},
       onReady(e){ready=true;making=false;if(sleepFired||mode!=='watch'){e.target.pauseVideo();return}if(cur&&loaded!==cur.id)load()},
       onStateChange(e){
@@ -1506,7 +1506,7 @@ const P=(()=>{
   h.addEventListener('pointerdown',e=>{sy=e.clientY;h.setPointerCapture(e.pointerId)});
   h.addEventListener('pointerup',e=>{if(sy!==null&&sy-e.clientY>15)more(true);sy=null});
 
-  return{loop:false,playing:()=>ready&&cur&&player?.getPlayerState?.()===1?cur.v:null,save,stop,more,related,
+  return{get yt(){return ready?player:null},loop:false,playing:()=>ready&&cur&&player?.getPlayerState?.()===1?cur.v:null,save,stop,more,related,
     get cur(){return cur},
     watch(v,pl){setMode('watch');play(v,pl);place();ro?.observe($('.slot'))},
     meta(v){if(cur?.id===v.id)cur.v=v},
@@ -1815,7 +1815,7 @@ function drawSkip(u){
 function skipEditor(u){
   const i=PICON[u.picon]||PICON.skip,g=(t,k,o)=>`<div class="opt"><b>${t}</b><div class="row">${o.map(([v,l])=>`<button type="button" class="btn ${u[k]===v?'on':''}" data-k="${k}" data-v="${v}" aria-pressed="${u[k]===v}">${l}</button>`).join('')}</div></div>`;
   return`<div class="opt"><b>Tombol sebelumnya & berikutnya</b>${note('Pindah video tanpa keluar dari pemutar. Gambar ini contoh hasilnya.')}<div class="pdemo"><div class="scr"><span class="play">▶</span></div><div class="pskip"><button type="button" tabindex="-1">${ic(i[0])}</button><button type="button" tabindex="-1">${ic(i[1])}</button></div></div></div>`
-  +g('Letak','pbtn',[['side','Di samping play'],['below','Di bawah video'],['off','Sembunyi']])+g('Kapan tampil (di samping play)','pshow',[['always','Selalu'],['pause','Saat dijeda'],['tap','Saat diketuk']])
+  +g('Letak','pbtn',[['side','Di samping play'],['below','Di bawah video'],['off','Sembunyi']])
   +g('Bentuk','pshape',[['circle','Lingkaran'],['round','Lengkung'],['square','Kotak']])+g('Ukuran','psize',[['s','Kecil'],['m','Sedang'],['l','Besar']])+g('Gambar ikon','picon',[['skip',ic('skip-forward')],['chevron',ic('chevron-right')],['rewind',ic('fast-forward')]])
   +`<div class="opt"><b>Warna tombol</b><div class="colors"><label><input type="color" data-area="pcolor" value="${esc(u.pcolor||'#000000')}">Warna</label><button type="button" class="btn ${u.pcolor?'':'on'}" data-k="creset" data-v="pcolor">Warna awal</button></div></div>`;
 }
@@ -2512,7 +2512,6 @@ html[data-psize=s]{--psz:38px}html[data-psize=l]{--psz:56px}
 html[data-pshape=round] .pskip button{border-radius:12px}html[data-pshape=square] .pskip button{border-radius:3px}
 html[data-pbtn=off] .pskip{display:none}
 html[data-pbtn=side] :is(#pbox,.pdemo) .pskip{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);gap:96px;padding:0;pointer-events:none}
-html[data-pbtn=side][data-pshow=pause] #pbox:not([data-state="2"]) .pskip{display:none}
 #pbox.moreopen .pskip{display:none}
 .pdemo{position:relative;border-radius:12px;overflow:hidden;background:#000}
 .pdemo .scr{display:grid;place-items:center;height:130px;background:linear-gradient(135deg,#334,#112)}
@@ -2529,14 +2528,7 @@ html:not([data-anim=off]) :is(#dlg[open],.toast){animation:pin .2s ease-out}
 @keyframes pin{from{opacity:0;translate:0 8px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 /* layar penuh: tombol sembunyi sendiri */
-#pbox :is(.pskip button),#pbox:fullscreen :is(#sbtn,.fsb){transition:opacity .12s,visibility .12s}
-#pbox:fullscreen.btnoff:not(.sideopen):not(.moreopen) :is(#sbtn,.moreh,.fsb,.pskip button){opacity:0}
-.tapz{display:none;position:absolute;top:64px;bottom:96px;z-index:1}
-#pbox:fullscreen:not(.sideopen):not(.moreopen) .tapz{display:block}
 #pbox:fullscreen .moreh{display:none!important}
-.tapz{touch-action:none}
-.tapz.bot{top:auto;bottom:0;left:30%;right:30%;height:28px}
-html[data-pbtn=side][data-pshow=tap] #pbox:not(.tapped) .pskip button{opacity:0;visibility:hidden}
 /* tombol panel: tab kotak melengkung yang menempel di tepi layar */
 #pbox:fullscreen #sbtn{left:0;width:40px;height:56px;border-radius:0 16px 16px 0;border-left:0}
 html[data-sidex=right] #pbox:fullscreen #sbtn{left:auto;right:0;border-radius:16px 0 0 16px;border-left:2px solid var(--p);border-right:0}
@@ -2561,6 +2553,22 @@ body :is(input,textarea,a[href^="http"],a[href^="http"] *){-webkit-user-select:t
 #pbox:fullscreen.moreopen .morep{position:absolute;left:0;right:0;bottom:0;z-index:5;height:auto;min-height:0;max-height:80%;overflow:hidden;padding:24px 16px 14px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.82) 22%,rgba(0,0,0,.95));animation:moreup .25s ease-out}
 #pbox:fullscreen.moreopen .morep,#pbox:fullscreen.moreopen .morep *{touch-action:pan-x}
 @keyframes moreup{from{transform:translateY(100%)}}
+/* kontrol pemutar buatan VIDORA: semua tombol satu kendali */
+#vc{position:absolute;inset:0;z-index:1;touch-action:pan-x pan-y;
+ /* sudut kanan bawah dibiarkan tembus untuk tombol "Lewati iklan" YouTube */
+ clip-path:polygon(0 0,100% 0,100% calc(100% - 120px),calc(100% - 190px) calc(100% - 120px),calc(100% - 190px) calc(100% - 48px),100% calc(100% - 48px),100% 100%,0 100%)}
+#pbox:fullscreen #vc{touch-action:none}
+#vplay{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center}
+#vplay svg{width:30px;height:30px}
+#vbar{position:absolute;z-index:2;left:12px;right:12px;bottom:4px;display:flex;align-items:center;gap:10px;color:#fff;font:600 12px/1 sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000}
+#vbar input{flex:1;min-width:0;height:36px;margin:0;accent-color:var(--p);touch-action:none}
+#vbar.live input{visibility:hidden}
+#vmsg{position:absolute;z-index:2;left:50%;top:14px;transform:translateX(-50%);padding:6px 14px;border-radius:20px;background:rgba(0,0,0,.65);color:#fff;font-weight:700;font-size:13px;pointer-events:none}
+#vmsg:empty{display:none}
+#pbox :is(#vplay,#vbar,.fsb,#sbtn),html[data-pbtn=side] #pbox .pskip button{transition:opacity .12s,visibility .12s}
+#pbox:not(.tapped) :is(#vplay,#vbar,.fsb),#pbox:fullscreen:not(.tapped):not(.sideopen) #sbtn,html[data-pbtn=side] #pbox:not(.tapped) .pskip button{opacity:0;visibility:hidden}
+#pbox:fullscreen:not(.tapped) .pskip button{opacity:0;visibility:hidden}
+#pbox.moreopen :is(#vplay,#vbar,.fsb,#sbtn){display:none!important}
 </style>
 <script>
 (()=>{
@@ -2620,38 +2628,58 @@ addEventListener('resize',fit);
 b.onclick=()=>{setIncog(!incog);toast(incog?'Incognito aktif: riwayat tidak disimpan':'Incognito mati')};})();
 </script>
 <script>
-/* Tombol layar penuh hilang setelah 3 detik; ketuk video/area hitam untuk memunculkan; usap ke atas untuk Video lainnya */
+/* Kontrol pemutar VIDORA: ketuk = muncul/hilang, ketuk 2x = mundur/maju 10 dtk, tahan = 2x, usap atas = Video lainnya */
 (()=>{
-const box=document.getElementById('pbox');if(!box)return;
-const vid=box.querySelector('.vid'),zones=['left','right','bot'].map(s=>{const z=document.createElement('div');z.className='tapz '+s;if(s!=='bot')z.style[s]='0';box.append(z);return z});
-const sel='#sbtn,.moreh,.fsb,.pskip button,.tapz';let t,eat=false,start=null;
-const size=()=>{const w=Math.max(40,(vid.clientWidth-vid.clientHeight*16/9)/2+vid.offsetLeft);zones[0].style.width=zones[1].style.width=w+'px'};
-// wake = ada ketukan: tampilkan semua tombol 3 detik, lalu bersih lagi
-function hideAll(){clearTimeout(t);box.classList.remove('tapped');box.classList.toggle('btnoff',document.fullscreenElement===box)}
-function wake(){size();clearTimeout(t);box.classList.remove('btnoff');box.classList.add('tapped');if(box.dataset.state!=='2')t=setTimeout(hideAll,3000)}
-// ketukan pertama saat tersembunyi hanya memunculkan tombol, tidak menjalankannya
-box.addEventListener('pointerdown',e=>{
-  const z=e.target.closest('.tapz');start=z?e.clientY:null;z?.setPointerCapture(e.pointerId);
-  eat=box.classList.contains('btnoff')&&!box.matches('.sideopen,.moreopen')&&!!e.target.closest(sel);if(eat)e.stopPropagation();else wake()},true);
-box.addEventListener('pointerup',e=>{if(start!==null&&start-e.clientY>40){eat=false;P.more(true)}else if(start!==null)wake();start=null},true);
-box.addEventListener('click',e=>{if(!eat)return;eat=false;e.preventDefault();e.stopPropagation();wake()},true);
-// ketukan di video ditangkap pemutar YouTube; dikenali dari fokus yang pindah ke iframe
-addEventListener('blur',()=>setTimeout(()=>{
-  const f=document.activeElement;if(f?.tagName!=='IFRAME'||!box.contains(f))return;
-  // sama seperti YouTube: ketuk sekali muncul, ketuk lagi hilang
+const box=document.getElementById('pbox');if(!box||!document.fullscreenEnabled)return;
+const vid=box.querySelector('.vid');
+vid.insertAdjacentHTML('beforeend','<div id="vc"></div><div id="vmsg"></div><div id="vbar"><span></span><input type="range" min="0" max="0" step="1" value="0" aria-label="Posisi video"><span></span></div><button type="button" id="vplay" aria-label="Putar atau jeda"></button>');
+const $v=s=>vid.querySelector(s),vc=$v('#vc'),msg=$v('#vmsg'),bar=$v('#vbar'),seek=bar.querySelector('input'),[tc,td]=bar.querySelectorAll('span'),play=$v('#vplay');
+const yt=()=>P.yt,state=()=>+box.dataset.state,running=()=>state()===1||state()===3;
+const fmt=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s/60)%60,d=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+d:m+':'+d};
+let t,mt,seeking=false,icon='';
+function draw(){
+  const i=running()?'pause':'play';if(i!==icon){icon=i;play.innerHTML=ic(i);icons()}
+  const p=yt();if(!p||seeking)return;
+  const len=p.getDuration?.()||0,pos=p.getCurrentTime?.()||0,live=P.cur?.v.live==='live'||!!p.getVideoData?.().isLive;
+  bar.classList.toggle('live',live);seek.max=Math.floor(len);seek.value=Math.floor(pos);
+  tc.textContent=live?'LIVE':fmt(pos);td.textContent=live?'':fmt(len);
+}
+function hideAll(){clearTimeout(t);box.classList.remove('tapped')}
+function wake(){clearTimeout(t);box.classList.add('tapped');draw();if(running())t=setTimeout(hideAll,3000)}
+setInterval(()=>{if(box.classList.contains('tapped'))draw()},250);
+const say=(x,keep)=>{clearTimeout(mt);msg.textContent=x;if(!keep)mt=setTimeout(()=>msg.textContent='',700)};
+
+let down=null,hold,rate=null,last=0,lastSide=0;
+const release=()=>{clearTimeout(hold);if(rate!==null){yt()?.setPlaybackRate(rate);rate=null;say('')}};
+vc.addEventListener('contextmenu',e=>e.preventDefault());
+vc.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary)return;down={x:e.clientX,y:e.clientY,held:false};vc.setPointerCapture(e.pointerId);
+  const d=down;hold=setTimeout(()=>{if(down!==d||state()!==1||!yt())return;d.held=true;rate=yt().getPlaybackRate();yt().setPlaybackRate(2);hideAll();say('2x ▶▶',true)},450);
+});
+vc.addEventListener('pointermove',e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>12){down.moved=true;clearTimeout(hold)}});
+vc.addEventListener('pointercancel',()=>{release();down=null});
+vc.addEventListener('pointerup',e=>{
+  const d=down;down=null;release();if(!d||d.held)return;
+  const dy=e.clientY-d.y;
+  if(d.moved){if(dy<-50&&document.fullscreenElement===box){hideAll();P.more(true)}return}
+  if(box.classList.contains('moreopen')){P.more(false);return}
+  const r=vc.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,side=x<1/3?-1:x>2/3?1:0,now=performance.now();
+  if(side&&side===lastSide&&now-last<300&&yt()){last=now;hideAll();yt().seekTo(Math.max(0,yt().getCurrentTime()+side*10),true);say(side<0?'« 10 detik':'10 detik »');return}
+  last=now;lastSide=side;
   if(box.classList.contains('tapped'))hideAll();else wake();
-  f.blur();window.focus();
-},0));
-// saat dijeda YouTube menampilkan tombolnya, jadi VIDORA ikut muncul
-new MutationObserver(()=>{const s=box.dataset.state;if(s==='2')wake();else if(s==='1'&&box.classList.contains('tapped'))wake()}).observe(box,{attributes:true,attributeFilter:['data-state']});
-// masuk/keluar layar penuh: mulai dalam keadaan bersih
-document.addEventListener('fullscreenchange',()=>{size();hideAll();const f=document.activeElement;if(f?.tagName==='IFRAME'&&box.contains(f)){f.blur();window.focus()}});
-addEventListener('resize',size);
+});
+play.addEventListener('click',()=>{const p=yt();if(!p)return;if(running())p.pauseVideo();else p.playVideo();wake()});
+seek.addEventListener('input',()=>{seeking=true;clearTimeout(t);tc.textContent=fmt(+seek.value);yt()?.seekTo(+seek.value,false)});
+seek.addEventListener('change',()=>{seeking=false;yt()?.seekTo(+seek.value,true);wake()});
+// menekan tombol mana pun memperpanjang waktu tampil
+box.addEventListener('click',e=>{if(e.target.closest('.pskip button'))wake()});
+new MutationObserver(()=>{const s=state();if(s===2||s===0)wake();else if(box.classList.contains('tapped'))wake()}).observe(box,{attributes:true,attributeFilter:['data-state']});
+document.addEventListener('fullscreenchange',()=>{release();hideAll()});
 // usap ke bawah untuk menutup Video lainnya
 const mp=box.querySelector('.morep');let my=null,drag=false;
 mp.addEventListener('pointerdown',e=>{my=e.clientY;drag=false});
 mp.addEventListener('pointermove',e=>{if(my===null)return;const d=e.clientY-my;if(d>12){drag=true;mp.style.translate='0 '+d+'px'}});
-const end=e=>{if(my===null)return;const d=e.clientY-my;my=null;mp.style.translate='';if(e.type==='pointerup'&&d>50){P.more(false);wake()}};
+const end=e=>{if(my===null)return;const d=e.clientY-my;my=null;mp.style.translate='';if(e.type==='pointerup'&&d>50){P.more(false)}};
 mp.addEventListener('pointerup',end);mp.addEventListener('pointercancel',end);
 mp.addEventListener('click',e=>{if(drag){drag=false;e.preventDefault();e.stopPropagation()}},true);
 mp.addEventListener('dragstart',e=>e.preventDefault());
