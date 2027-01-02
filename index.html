@@ -1221,7 +1221,7 @@ const pages={
     +opt('Hapus riwayat','Menghapus daftar video yang pernah ditonton.',act('clrh','history','Hapus riwayat'))
     +opt('Hapus favorit','Menghapus semua video favorit.',act('clrf','heart-off','Hapus favorit'))],
    tentang:['Tentang','Your Personal Video Universe.',
-     opt('VIDORA','Aplikasi pribadi untuk menemukan dan menonton video lewat YouTube Data API dan pemutar resmi YouTube. Tidak mengunduh video.','')]};
+     opt('VIDORA v78','Aplikasi pribadi untuk menemukan dan menonton video lewat YouTube Data API dan pemutar resmi YouTube. Tidak mengunduh video.','')]};
   $('#view').innerHTML=head('Pengaturan')
    +`<button type="button" class="shero" data-act="custom"><span class="sgi">${ic('palette')}</span><span class="sgt"><b>Kustomisasi tampilan</b><small>Warna, huruf, menu, dan panel pemutar</small></span>${ic('chevron-right')}</button>`
    +`<nav class="custom-nav setnav" aria-label="Bagian pengaturan">${Object.entries(tabs).map(([id,t])=>`<button type="button" class="btn ${id===setTab?'on':''}" data-tab="${id}">${t[0]}</button>`).join('')}</nav>`
@@ -1242,7 +1242,7 @@ const pages={
     if(d.ui&&typeof d.ui==='object'){const base=uiPref();store.set('ui',Object.fromEntries(Object.entries(d.ui).filter(([k,v])=>Object.hasOwn(base,k)&&typeof v===typeof base[k]&&v!==null)));applyUi()}
     if('auto'in d)store.set('auto',d.auto!==false);if(d.theme)setTheme(d.theme==='dark'?'dark':'light');store.set('hide',{v:(d.hide?.v||[]).filter(x=>/^[\w-]{11}$/.test(x)),c:(d.hide?.c||[]).filter(c=>c&&/^UC[\w-]{22}$/.test(c.id)).map(c=>({id:c.id,name:String(c.name)}))});store.set('follow',(d.follow||[]).filter(c=>c&&/^UC[\w-]{22}$/.test(c.id)).map(c=>({id:c.id,name:String(c.name),thumb:/^https:\/\/yt\d\.(ggpht|googleusercontent)\.com\//.test(c.thumb)?c.thumb:'',seen:{...c.seen}})));if(d.stats){const num=n=>Math.max(0,+n||0);store.set('stats',Object.fromEntries(Object.entries(d.stats).filter(([k])=>/^\d{4}-\d\d-\d\d$/.test(k)).map(([k,x])=>[k,{t:num(x?.t),c:Object.fromEntries(Object.entries(x?.c||{}).map(([id,c])=>[id,[String(c?.[0]),num(c?.[1])]]))}])))}toast('Data dipulihkan')}catch{toast('File backup tidak valid')}};
  },
- about(){$('#view').innerHTML=head('Tentang VIDORA')+`<div class="panel"><p><b>VIDORA v30</b> — Your Personal Video Universe.</p><p class="muted" style="margin-top:8px">Aplikasi pribadi untuk menemukan dan menonton video lewat YouTube Data API v3 dan IFrame Player resmi. Tidak mengunduh atau mengekstrak video.</p></div>`}
+ about(){$('#view').innerHTML=head('Tentang VIDORA')+`<div class="panel"><p><b>VIDORA v78</b> — Your Personal Video Universe.</p><p class="muted" style="margin-top:8px">Aplikasi pribadi untuk menemukan dan menonton video lewat YouTube Data API v3 dan IFrame Player resmi. Tidak mengunduh atau mengekstrak video.</p></div>`}
 };
 const plCards=a=>`<div class="grid">${a.map(x=>`<article class="card"><a class="thumb" href="#/yt-playlist/${encodeURIComponent(x.id)}"><img src="${esc(x.thumb)}" alt="" loading="lazy"></a><div class="meta"><div><b>${esc(x.title)}</b><small>${esc(x.channel)}</small></div></div></article>`).join('')}</div>`;
 function playlistCards(){const l=lists();return l.length?`<div class="grid">${l.map(p=>`<article class="card"><a class="thumb" href="#/playlists/${p.id}">${p.items[0]?`<img src="${esc(p.items[0].thumb)}" alt="">`:''}<span class="chip dur">${p.items.length} video</span></a><div class="meta"><div><b>${esc(p.name)}</b></div></div></article>`).join('')}</div>`:empty('list-video','Belum ada playlist.')}
@@ -2638,9 +2638,12 @@ box.addEventListener('click',e=>{if(!eat)return;eat=false;e.preventDefault();e.s
 // ketukan di video ditangkap pemutar YouTube; dikenali dari fokus yang pindah ke iframe
 addEventListener('blur',()=>setTimeout(()=>{
   const f=document.activeElement;if(f?.tagName!=='IFRAME'||!box.contains(f))return;
-  wake();
+  // sama seperti YouTube: ketuk sekali muncul, ketuk lagi hilang
+  if(box.classList.contains('tapped'))hideAll();else wake();
   f.blur();window.focus();
 },120));
+// saat dijeda YouTube menampilkan tombolnya, jadi VIDORA ikut muncul
+new MutationObserver(()=>{if(box.dataset.state==='2')wake()}).observe(box,{attributes:true,attributeFilter:['data-state']});
 // masuk/keluar layar penuh: mulai dalam keadaan bersih
 document.addEventListener('fullscreenchange',()=>{size();hideAll();const f=document.activeElement;if(f?.tagName==='IFRAME'&&box.contains(f)){f.blur();window.focus()}});
 addEventListener('resize',size);
