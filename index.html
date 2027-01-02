@@ -2514,6 +2514,11 @@ html:not([data-anim=off]) :is(.btn,.round,.tab,.folder):active{transform:scale(.
 html:not([data-anim=off]) :is(#dlg[open],.toast){animation:pin .2s ease-out}
 @keyframes pin{from{opacity:0;translate:0 8px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* layar penuh: tombol sembunyi sendiri */
+#pbox:fullscreen :is(#sbtn,.moreh,.fsb,.pskip button){transition:opacity .25s}
+#pbox:fullscreen.btnoff:not(.sideopen):not(.moreopen) :is(#sbtn,.moreh,.fsb,.pskip button){opacity:0}
+.tapz{display:none;position:absolute;top:64px;bottom:96px;z-index:1}
+#pbox:fullscreen.btnoff:not(.sideopen):not(.moreopen) .tapz{display:block}
 </style>
 <script>
 (()=>{
@@ -2571,6 +2576,26 @@ addEventListener('resize',fit);
 <script>
 (()=>{const b=document.getElementById('incBtn');setIncog(incog);
 b.onclick=()=>{setIncog(!incog);toast(incog?'Incognito aktif: riwayat tidak disimpan':'Incognito mati')};})();
+</script>
+<script>
+/* Tombol layar penuh hilang setelah 3 detik; ketuk area hitam atau posisi tombol untuk memunculkan lagi */
+(()=>{
+const box=document.getElementById('pbox');if(!box)return;
+const vid=box.querySelector('.vid'),zones=['left','right'].map(s=>{const z=document.createElement('div');z.className='tapz';z.style[s]='0';box.append(z);return z});
+const sel='#sbtn,.moreh,.fsb,.pskip button,.tapz';let t,eat=false;
+function wake(){
+  clearTimeout(t);box.classList.remove('btnoff');
+  if(document.fullscreenElement===box)t=setTimeout(()=>{
+    const w=Math.max(0,(vid.clientWidth-vid.clientHeight*16/9)/2)+vid.offsetLeft;
+    zones.forEach(z=>z.style.width=w+'px');box.classList.add('btnoff');
+  },3000);
+}
+// ketukan pertama saat tersembunyi hanya memunculkan tombol, tidak menjalankannya
+box.addEventListener('pointerdown',e=>{eat=box.classList.contains('btnoff')&&!box.matches('.sideopen,.moreopen')&&!!e.target.closest(sel);if(eat)e.stopPropagation();else wake()},true);
+box.addEventListener('click',e=>{if(!eat)return;eat=false;e.preventDefault();e.stopPropagation();wake()},true);
+new MutationObserver(wake).observe(box,{attributes:true,attributeFilter:['data-state']});
+document.addEventListener('fullscreenchange',wake);
+})();
 </script>
 </body>
 </html>
