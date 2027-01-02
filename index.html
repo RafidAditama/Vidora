@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, minimum-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#ffffff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -968,7 +968,7 @@ async function shortsMix(){
 }
 
 /* ---------- Halaman ---------- */
-const setOpen=new Set();
+let setTab='akun';
 const pages={
  async ''(cat='',refresh=false){
   const view=$('#view'),t=token;homeLive=false;
@@ -1203,23 +1203,30 @@ const pages={
  },
  settings(){
   const k=store.get('key',''),h=hidden();
-  const sec=(id,icon,title,sub,body,open=setOpen.has(id))=>`<details class="sg" data-sg="${id}" ${open?'open':''}><summary><span class="sgi">${ic(icon)}</span><span class="sgt"><b>${title}</b><small>${sub}</small></span>${ic('chevron-down')}</summary><div class="sgb">${body}</div></details>`;
-  const group=(title,body)=>`<h3 class="sgh">${title}</h3><div class="sgg">${body}</div>`;
-  const act=(a,icon,label)=>`<button type="button" class="sga" data-act="${a}">${ic(icon)}${label}</button>`;
+  const opt=(title,text,body)=>`<div class="opt"><b>${title}</b><p class="hint">${text}</p>${body}</div>`;
+  const act=(a,icon,label)=>`<div class="row"><button type="button" class="btn" data-act="${a}">${ic(icon)}${label}</button></div>`;
   const form=`<form class="row" id="kf"><input class="field" id="key" type="password" style="flex:1" placeholder="Tempel API key" autocomplete="off" aria-label="API key"><button class="btn pri">Simpan & tes</button></form>`;
+  const tabs={akun:['Akun','Sambungan VIDORA ke YouTube dan notifikasi.',
+     opt('YouTube API',k?'Terhubung. Key disimpan di browser ini saja dan tidak ditampilkan.':'Belum dikonfigurasi. Key diperlukan untuk memuat dan mencari video.',k?`<div class="row"><button type="button" class="btn" id="chkey">Ganti key</button><button type="button" class="btn" data-act="delkey">Hapus key</button></div><div id="keyform" hidden>${form}</div>`:form)
+    +opt('Push notifikasi','Pemberitahuan video baru dan live dari channel yang kamu ikuti.','<div id="pushbox"><p class="muted">Memeriksa…</p></div>')],
+   tonton:['Tontonan','Kebiasaan menonton dan isi rekomendasi.',
+     opt('Statistik tontonan','Lama menonton 7 hari terakhir dan channel favoritmu.',statsPanel())
+    +opt('Disembunyikan',`${h.v.length} video dan ${h.c.length} channel tidak muncul di rekomendasi. Ketuk untuk menampilkannya lagi.`,h.c.length||h.v.length?`<div class="row">${h.c.map(c=>`<button class="btn" data-act="unhidec" data-ch="${esc(c.id)}">${esc(c.name)}${ic('x')}</button>`).join('')}${h.v.length?'<button class="btn" data-act="unhidev">Tampilkan lagi semua video</button>':''}</div>`:'<p class="muted">Tidak ada yang disembunyikan.</p>')
+    +opt('Wilayah','Negara yang dipakai untuk rekomendasi video.',`<select class="field" id="reg" aria-label="Wilayah">${['ID','US','JP','KR','GB','MY','SG','IN'].map(r=>`<option>${r}</option>`).join('')}</select>`)],
+   data:['Data','Simpan cadangan atau bersihkan data di perangkat ini.',
+     opt('Backup','Unduh favorit, riwayat, playlist, dan pengaturan ke satu file.',act('exp','download','Backup'))
+    +opt('Pulihkan','Kembalikan data dari file backup.',`<div class="row"><label class="btn">${ic('upload')}Pilih file<input type="file" id="imp" accept=".json" hidden></label></div>`)
+    +opt('Kosongkan cache','Buang data video sementara. Riwayat dan favorit tetap ada.',act('clrc','trash-2','Kosongkan cache'))
+    +opt('Hapus riwayat','Menghapus daftar video yang pernah ditonton.',act('clrh','history','Hapus riwayat'))
+    +opt('Hapus favorit','Menghapus semua video favorit.',act('clrf','heart-off','Hapus favorit'))],
+   tentang:['Tentang','Your Personal Video Universe.',
+     opt('VIDORA','Aplikasi pribadi untuk menemukan dan menonton video lewat YouTube Data API dan pemutar resmi YouTube. Tidak mengunduh video.','')]};
   $('#view').innerHTML=head('Pengaturan')
    +`<button type="button" class="shero" data-act="custom"><span class="sgi">${ic('palette')}</span><span class="sgt"><b>Kustomisasi tampilan</b><small>Warna, huruf, menu, dan panel pemutar</small></span>${ic('chevron-right')}</button>`
-   +group('Akun & koneksi',
-     sec('api','key-round','YouTube API',k?'Terhubung · key disembunyikan':'Belum dikonfigurasi',k?`<p class="muted">Key tersimpan di browser ini saja dan tidak ditampilkan.</p><details class="sgk"><summary class="btn">Ganti key</summary>${form}</details><div class="row"><button type="button" class="btn" data-act="delkey">Hapus key</button></div>`:form,!k||setOpen.has('api'))
-    +sec('push','bell-ring','Push notifikasi','Video baru & live dari channel diikuti','<div id="pushbox"><p class="muted">Memeriksa…</p></div>'))
-   +group('Tontonan',
-     sec('stats','chart-column','Statistik tontonan','7 hari terakhir & channel favorit',statsPanel())
-    +sec('hide','eye-off','Disembunyikan',`${h.v.length} video · ${h.c.length} channel`,h.c.length||h.v.length?`<div class="row">${h.c.map(c=>`<button class="btn" data-act="unhidec" data-ch="${esc(c.id)}">${esc(c.name)}${ic('x')}</button>`).join('')}${h.v.length?'<button class="btn" data-act="unhidev">Tampilkan lagi semua video</button>':''}</div>`:'<p class="muted">Tidak ada yang disembunyikan.</p>')
-    +`<label class="sline2"><span class="sgi">${ic('globe')}</span><span class="sgt"><b>Wilayah</b><small>Negara untuk rekomendasi</small></span><select class="field" id="reg">${['ID','US','JP','KR','GB','MY','SG','IN'].map(r=>`<option>${r}</option>`).join('')}</select></label>`)
-   +group('Data & aplikasi',
-     sec('data','database','Cadangan & hapus data','Backup, pulihkan, bersihkan',act('exp','download','Backup')+`<label class="sga">${ic('upload')}Pulihkan<input type="file" id="imp" accept=".json" hidden></label>`+act('clrc','trash-2','Kosongkan cache')+act('clrh','history','Hapus riwayat')+act('clrf','heart-off','Hapus favorit'))
-    +`<a class="sline2" href="#/about"><span class="sgi">${ic('info')}</span><span class="sgt"><b>Tentang VIDORA</b><small>Your Personal Video Universe</small></span>${ic('chevron-right')}</a>`);
-  document.querySelectorAll('#view details.sg').forEach(d=>d.ontoggle=()=>d.open?setOpen.add(d.dataset.sg):setOpen.delete(d.dataset.sg));
+   +`<nav class="custom-nav setnav" aria-label="Bagian pengaturan">${Object.entries(tabs).map(([id,t])=>`<button type="button" class="btn ${id===setTab?'on':''}" data-tab="${id}">${t[0]}</button>`).join('')}</nav>`
+   +`<div class="custom setpage">${Object.entries(tabs).map(([id,t])=>`<section data-pane="${id}" ${id===setTab?'':'hidden'}><p class="hint">${t[1]}</p>${t[2]}</section>`).join('')}</div>`;
+  $('#view').querySelectorAll('[data-tab]').forEach(x=>x.onclick=()=>{setTab=x.dataset.tab;$('#view').querySelectorAll('[data-tab]').forEach(y=>y.classList.toggle('on',y===x));$('#view').querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==setTab)});
+  $('#chkey')?.addEventListener('click',()=>$('#keyform').hidden=!$('#keyform').hidden);
   icons();
   pushPanel();
   $('#reg').value=store.get('region','ID');$('#reg').onchange=e=>{store.set('region',e.target.value);store.set('home',{});toast('Wilayah disimpan')};
@@ -1807,7 +1814,7 @@ function drawSkip(u){
 function skipEditor(u){
   const i=PICON[u.picon]||PICON.skip,g=(t,k,o)=>`<div class="opt"><b>${t}</b><div class="row">${o.map(([v,l])=>`<button type="button" class="btn ${u[k]===v?'on':''}" data-k="${k}" data-v="${v}" aria-pressed="${u[k]===v}">${l}</button>`).join('')}</div></div>`;
   return`<div class="opt"><b>Tombol sebelumnya & berikutnya</b>${note('Pindah video tanpa keluar dari pemutar. Gambar ini contoh hasilnya.')}<div class="pdemo"><div class="scr"><span class="play">▶</span></div><div class="pskip"><button type="button" tabindex="-1">${ic(i[0])}</button><button type="button" tabindex="-1">${ic(i[1])}</button></div></div></div>`
-  +g('Letak','pbtn',[['side','Di samping play'],['below','Di bawah video'],['off','Sembunyi']])+g('Kapan tampil (di samping play)','pshow',[['always','Selalu'],['pause','Saat dijeda']])
+  +g('Letak','pbtn',[['side','Di samping play'],['below','Di bawah video'],['off','Sembunyi']])+g('Kapan tampil (di samping play)','pshow',[['always','Selalu'],['pause','Saat dijeda'],['tap','Saat diketuk & dijeda']])
   +g('Bentuk','pshape',[['circle','Lingkaran'],['round','Lengkung'],['square','Kotak']])+g('Ukuran','psize',[['s','Kecil'],['m','Sedang'],['l','Besar']])+g('Gambar ikon','picon',[['skip',ic('skip-forward')],['chevron',ic('chevron-right')],['rewind',ic('fast-forward')]])
   +`<div class="opt"><b>Warna tombol</b><div class="colors"><label><input type="color" data-area="pcolor" value="${esc(u.pcolor||'#000000')}">Warna</label><button type="button" class="btn ${u.pcolor?'':'on'}" data-k="creset" data-v="pcolor">Warna awal</button></div></div>`;
 }
@@ -1939,7 +1946,13 @@ function pvPart(k,u){
   const side={sleepbtn:'30:00',sibat:'87%',sispd:'12 Mb',sinet:'Wi-Fi',siclk:'08:06'}[k];
   return side?b(b('▶','vd land')+b(b(side,'t h'),'sd'),'r'):vd();
 }
+const HELP={"Cadangan tampilan":"Simpan pengaturan tampilan ke file, atau pulihkan lagi.","Wallpaper": "Foto di belakang seluruh aplikasi.", "Logo di dalam app": "Gambar logo di bagian atas aplikasi.", "Gambar maskot": "Ganti gambar karakter VIDORA dengan fotomu.", "Isi & urutan panel": "Pilih isi panel dan atur urutannya.", "Tema": "Terang untuk siang, gelap agar nyaman di malam hari.", "Warna aksen": "Warna tombol aktif, garis progres, dan border.", "Warna mode gelap": "Warna latar saat tema gelap dipakai.", "Latar belakang": "Foto di belakang seluruh aplikasi.", "Logo": "Gambar logo di bagian atas aplikasi.", "Maskot": "Gambar karakter di aplikasi: pilih foto sendiri, atau tampilkan dan sembunyikan.", "Nama aplikasi": "Nama yang muncul di atas dan di layar pembuka.", "Judul beranda": "Judul di atas daftar rekomendasi.", "Font": "Jenis huruf seluruh aplikasi.", "Ukuran tampilan": "Memperbesar atau memperkecil semua isi.", "Sudut": "Sudut kartu dan tombol, membulat atau kotak.", "Animasi": "Gerakan halus saat tombol ditekan dan halaman dibuka.", "Layar pembuka": "Logo yang muncul saat aplikasi dibuka.", "Daftar video": "Besar menonjolkan gambar, Ringkas memuat lebih banyak video.", "Kolom di HP (mode Besar)": "Jumlah video berjajar ke samping.", "Baris judul": "Panjang judul video sebelum dipotong.", "Video per muat di beranda": "Makin banyak, makin jarang memuat tapi lebih berat.", "Jumlah penonton": "Angka penonton di bawah judul video.", "Yang ditampilkan (ketuk untuk tampil/sembunyi)": "Yang bertanda centang akan muncul.", "Halaman awal": "Halaman yang dibuka pertama kali.", "Buka lagi video terakhir": "Saat aplikasi dibuka, lanjut ke video yang terakhir ditonton.", "Tarik untuk segarkan": "Tarik beranda ke bawah untuk memuat video baru.", "Gaya tombol kategori": "Tampilan tombol Semua, Musik, Gaming, dan lainnya.", "Bentuk tombol kategori": "Kotak atau bulat.", "Warna kategori aktif": "Warna kategori yang sedang dipilih.", "Tombol kompas": "Tombol jelajah di samping kategori.", "Letak": "Tempat tombol pindah video di pemutar.", "Kapan tampil (di samping play)": "Saat diketuk: tombol muncul sebentar ketika video disentuh, dan tetap ada saat dijeda.", "Bentuk": "Bentuk tombol atau isi panel.", "Ukuran": "Besar kecilnya di layar.", "Gambar ikon": "Lambang pada tombol sebelumnya dan berikutnya.", "Warna tombol": "Warna latar tombol.", "Putar video berikutnya otomatis": "Lanjut ke video selanjutnya saat video habis.", "Ulangi video": "Video yang sama diputar terus.", "Lanjut dari posisi terakhir": "Video dimulai dari menit terakhir kamu berhenti.", "Kecepatan awal": "Kecepatan putar setiap video dibuka.", "Timer tidur otomatis": "Video berhenti sendiri setelah waktu yang dipilih.", "Kolom pencarian di atas video": "Kotak cari saat sedang menonton.", "Panel": "Panel samping saat layar penuh.", "Sisi layar": "Panel di kiri atau kanan.", "Tinggi posisi": "Panel di bagian atas, tengah, atau bawah.", "Letak panel": "Menempel ke video atau ke tepi layar.", "Model": "Gaya latar isi panel.", "Warna latar & transparansi": "Warna panel dan seberapa tembus pandang.", "Gaya timer": "Angka digital atau lingkaran progres.", "Warna timer": "Warna angka dan lingkaran timer.", "Warna tulisan": "Warna tulisan dan ikon panel.", "Pintasan sidebar": "Nama, urutan, dan pintasan yang tampil di menu.", "Ukuran tombol": "Besar tombol menu.", "Bentuk tombol": "Bentuk tombol menu.", "Gaya navbar bawah": "Liquid menambahkan gelembung yang bergeser di menu aktif.", "Animasi saat dipilih": "Gerakan ikon ketika menu ditekan.", "Warna": "Warna latar, ikon, dan menu yang aktif.", "Menu bawah (HP)": "Menempel di tepi atau melayang.", "Tulisan di menu bawah": "Nama menu di bawah ikon."};
 function pvDecorate(d){
+  d.querySelectorAll('.custom .opt').forEach(o=>{
+    const b=o.querySelector(':scope>b');if(!b||o.querySelector(':scope>.hint'))return;
+    const t=b.textContent.trim(),x=HELP[t]||(t.startsWith('Ikon ')?'Pilih lambang untuk menu ini.':'');
+    if(x)b.insertAdjacentHTML('afterend',note(x));
+  });
   const u=uiPref(),art=(h,c='')=>`<span class="art ${c}" aria-hidden="true">${h}</span>`;
   d.querySelectorAll('.opt').forEach(o=>{
     o.querySelectorAll('button[data-k]:not(.sw)').forEach(x=>{
@@ -1993,7 +2006,7 @@ function customDialog(){
    +navAll(u).filter(n=>navShown(u,n[0])).map(n=>`<div class="opt"><b>Ikon ${esc(navLabel(u,n))}</b><div class="icopick">${[...new Set([n[2],...NAVICONS[n[0]]])].map(x=>{const on=(u.navIcons?.[n[0]]||n[2])===x;return`<button type="button" class="btn ${on?'on':''}" data-k="navicon" data-n="${n[0]}" data-v="${x}" aria-label="Ikon ${x}" aria-pressed="${on}">${ic(x)}</button>`}).join('')}</div></div>`).join('')
    +group('Menu bawah (HP)','nav',u.nav,[['dock','Menempel'],['float','Melayang']])+group('Tulisan di menu bawah','navtext',u.navtext,[['off','Sembunyi'],['on','Tampil']])+parts('nav'))}
   ${sec('tombol','Bentuk & warna tombol',areaEditor(u))}
-  ${sec('cadang','Cadangan pengaturan',`<div class="opt"><div class="row">${btn('export','','Simpan ke file',false)}<label class="btn">Pulihkan dari file<input type="file" id="cimp" accept=".json,application/json" hidden></label></div></div>`)}
+  ${sec('cadang','Cadangan pengaturan',`<div class="opt"><b>Cadangan tampilan</b><div class="row">${btn('export','','Simpan ke file',false)}<label class="btn">Pulihkan dari file<input type="file" id="cimp" accept=".json,application/json" hidden></label></div></div>`)}
   </div><div class="row" style="margin-top:16px"><button type="button" class="btn pri" data-k="close">Selesai</button><button type="button" class="btn" data-k="reset">Kembalikan awal</button></div>`;
   const redraw=()=>{applyUi();renderRail();const y=d.querySelector('.custom').scrollTop;customDialog();d.querySelector('.custom').scrollTop=y};
   const save=o=>{store.set('ui',{...store.get('ui',{}),...o});redraw()};
@@ -2518,7 +2531,31 @@ html:not([data-anim=off]) :is(#dlg[open],.toast){animation:pin .2s ease-out}
 #pbox:fullscreen :is(#sbtn,.moreh,.fsb,.pskip button){transition:opacity .25s}
 #pbox:fullscreen.btnoff:not(.sideopen):not(.moreopen) :is(#sbtn,.moreh,.fsb,.pskip button){opacity:0}
 .tapz{display:none;position:absolute;top:64px;bottom:96px;z-index:1}
-#pbox:fullscreen.btnoff:not(.sideopen):not(.moreopen) .tapz{display:block}
+#pbox:fullscreen:not(.sideopen):not(.moreopen) .tapz{display:block}
+#pbox:fullscreen .moreh{display:none!important}
+.tapz{touch-action:none}
+.tapz.bot{top:auto;bottom:0;left:30%;right:30%;height:28px}
+html[data-pbtn=side][data-pshow=tap] #pbox:not(.tapped):not([data-state="2"]) .pskip{display:none}
+/* tombol panel: tab kotak melengkung yang menempel di tepi layar */
+#pbox:fullscreen #sbtn{left:0;width:40px;height:56px;border-radius:0 16px 16px 0;border-left:0}
+html[data-sidex=right] #pbox:fullscreen #sbtn{left:auto;right:0;border-radius:16px 0 0 16px;border-left:2px solid var(--p);border-right:0}
+/* jarak lega di Kustomisasi dan Pengaturan */
+.custom .opt,#dlg.full .custom .opt{padding:20px 16px;margin-top:20px;background:var(--cd);border-radius:18px}
+.custom .opt>b{margin-bottom:8px;font-size:14.5px}
+.custom .hint{margin:0 0 16px;font-size:12.5px;line-height:1.6}
+.custom .opt .row{gap:12px}.custom .opt .row.tiles{gap:18px 12px}
+.custom .opt .colors{gap:14px}.custom .opt .srow{margin-top:12px;gap:8px}.custom .opt .row+.row,.custom .opt form{margin-top:14px}
+#dlg.full .custom-nav{gap:10px;padding-bottom:16px}
+.setnav{display:flex;gap:10px;overflow-x:auto;padding:20px 2px 16px;scrollbar-width:none}
+.setnav .btn{flex:none;padding:10px 18px}.setnav .btn.on{background:var(--soft);border-color:var(--p);color:var(--p)}
+.setpage section>.hint{margin:0 4px}
+.setpage section[hidden],.setpage [hidden]{display:none!important}
+.setpage .panel{border:0;padding:0;margin:0;background:none;box-shadow:none}
+/* layar tetap: tanpa zoom, teks tidak bisa diblok kecuali link dan kolom isian */
+html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body :is(input,textarea,a[href^="http"],a[href^="http"] *){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.pdemo .scr .play{position:static}
 </style>
 <script>
 (()=>{
@@ -2578,23 +2615,31 @@ addEventListener('resize',fit);
 b.onclick=()=>{setIncog(!incog);toast(incog?'Incognito aktif: riwayat tidak disimpan':'Incognito mati')};})();
 </script>
 <script>
-/* Tombol layar penuh hilang setelah 3 detik; ketuk area hitam atau posisi tombol untuk memunculkan lagi */
+/* Tombol layar penuh hilang setelah 3 detik; ketuk video/area hitam untuk memunculkan; usap ke atas untuk Video lainnya */
 (()=>{
 const box=document.getElementById('pbox');if(!box)return;
-const vid=box.querySelector('.vid'),zones=['left','right'].map(s=>{const z=document.createElement('div');z.className='tapz';z.style[s]='0';box.append(z);return z});
-const sel='#sbtn,.moreh,.fsb,.pskip button,.tapz';let t,eat=false;
+const vid=box.querySelector('.vid'),zones=['left','right','bot'].map(s=>{const z=document.createElement('div');z.className='tapz '+s;if(s!=='bot')z.style[s]='0';box.append(z);return z});
+const sel='#sbtn,.moreh,.fsb,.pskip button,.tapz';let t,tt,eat=false,start=null;
+const size=()=>{const w=Math.max(40,(vid.clientWidth-vid.clientHeight*16/9)/2+vid.offsetLeft);zones[0].style.width=zones[1].style.width=w+'px'};
 function wake(){
   clearTimeout(t);box.classList.remove('btnoff');
-  if(document.fullscreenElement===box)t=setTimeout(()=>{
-    const w=Math.max(0,(vid.clientWidth-vid.clientHeight*16/9)/2)+vid.offsetLeft;
-    zones.forEach(z=>z.style.width=w+'px');box.classList.add('btnoff');
-  },3000);
+  if(document.fullscreenElement===box){size();t=setTimeout(()=>box.classList.add('btnoff'),3000)}
 }
 // ketukan pertama saat tersembunyi hanya memunculkan tombol, tidak menjalankannya
-box.addEventListener('pointerdown',e=>{eat=box.classList.contains('btnoff')&&!box.matches('.sideopen,.moreopen')&&!!e.target.closest(sel);if(eat)e.stopPropagation();else wake()},true);
+box.addEventListener('pointerdown',e=>{
+  const z=e.target.closest('.tapz');start=z?e.clientY:null;z?.setPointerCapture(e.pointerId);
+  eat=box.classList.contains('btnoff')&&!box.matches('.sideopen,.moreopen')&&!!e.target.closest(sel);if(eat)e.stopPropagation();else wake()},true);
+box.addEventListener('pointerup',e=>{if(start!==null&&start-e.clientY>40){eat=false;P.more(true)}else if(start!==null)wake();start=null},true);
 box.addEventListener('click',e=>{if(!eat)return;eat=false;e.preventDefault();e.stopPropagation();wake()},true);
+// ketukan di video ditangkap pemutar YouTube; dikenali dari fokus yang pindah ke iframe
+addEventListener('blur',()=>setTimeout(()=>{
+  const f=document.activeElement;if(f?.tagName!=='IFRAME'||!box.contains(f))return;
+  box.classList.add('tapped');clearTimeout(tt);tt=setTimeout(()=>box.classList.remove('tapped'),3500);wake();
+  f.blur();window.focus();
+},120));
 new MutationObserver(wake).observe(box,{attributes:true,attributeFilter:['data-state']});
 document.addEventListener('fullscreenchange',wake);
+addEventListener('resize',size);
 })();
 </script>
 </body>
