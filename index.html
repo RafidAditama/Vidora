@@ -209,6 +209,9 @@ body.has-mini #resume{display:none}body.has-mini{padding-bottom:170px!important}
 .moreh,.morep{display:none}
 #pbox:fullscreen .moreh{display:flex;justify-content:center;align-items:center;gap:6px;flex:none;height:28px;color:#fff;font-size:12px;touch-action:none}
 #pbox:fullscreen.moreopen .moreh{display:none}
+/* tombol "Video lainnya" melayang di area hitam kanan, supaya video bisa setinggi layar */
+#pbox:fullscreen:not(.moreopen) .moreh{position:absolute;right:12px;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.18);font-size:0;gap:0}
+html[data-sidex=right] #pbox:fullscreen:not(.moreopen) .moreh{right:auto;left:12px}
 #pbox:fullscreen.moreopen .morep{display:block;flex:none;height:min(196px,calc(100% - 200px));min-height:150px;overflow:auto;padding:4px 14px}
 .morep header{display:flex;justify-content:space-between;align-items:center;font-weight:600}
 .morep header button{color:#fff;width:32px;height:28px;display:grid;place-items:center}
@@ -496,7 +499,7 @@ body.shorting :is(#resume,.win footer){display:none}
       <form class="search" id="sf" role="search"><i data-lucide="search"></i><input id="q" placeholder="Cari video / tempel link" aria-label="Cari video" autocomplete="off" enterkeyhint="search"></form>
       <div class="tabs" id="tabs"></div>
       <div class="sug" id="sug" hidden></div>
-      <button class="round" data-act="sleep" id="sleepBtn" aria-label="Timer tidur"><i data-lucide="moon"></i></button>
+      <button class="round" data-act="sleep" id="sleepBtn" aria-label="Timer tidur"><i data-lucide="timer"></i></button>
       <a class="round" href="#/following" aria-label="Notifikasi"><i data-lucide="bell"></i><span class="badge" id="badge" hidden></span></a>
       <a class="round gear" href="#/settings" aria-label="Pengaturan"><i data-lucide="settings"></i></a>
     </header>
@@ -1028,7 +1031,7 @@ const pages={
    $('#info').innerHTML=`<h1 class="title">${liveChip(v).replace('chip','chip lbl')}${esc(v.title)}</h1><button class="wmeta" type="button"><span>${meta}</span><b>selengkapnya</b></button>
    <div class="wbar"><div class="chan">${ch?`<a href="${ch}" aria-label="Channel ${esc(v.channel)}">${avatar(v)}</a><button class="btn ${on?'on':''}" data-act="follow" data-ch="${esc(v.channelId)}">${ic(on?'bell-ring':'bell-plus')}${on?'Diikuti':'Ikuti'}</button>`:''}</div>
    <div class="acts"><button class="btn ${isFav(id)?'on':''}" data-act="fav" data-id="${id}" aria-label="Suka">${ic('heart')}</button><button class="btn ${later().some(x=>x.id===id)?'on':''}" data-act="later" data-id="${id}" aria-label="Tonton nanti">${ic('clock')}</button><button class="btn" data-act="add" data-id="${id}" aria-label="Simpan">${ic('list-plus')}</button><button class="btn wmore" type="button" aria-label="Lainnya" aria-expanded="${extra}">${ic('ellipsis')}</button></div></div>
-   <div class="acts wextra" ${extra?'':'hidden'}><button class="btn ${P.loop?'on':''}" data-act="loop" aria-pressed="${P.loop}">${ic('repeat')}Ulangi</button><button class="btn ${store.get('auto',true)?'on':''}" data-act="auto" aria-pressed="${store.get('auto',true)}">${ic('skip-forward')}Otomatis</button><button class="btn" data-act="sleep">${ic('moon')}Timer</button><a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${id}">${ic('external-link')}YouTube</a></div>`;
+   <div class="acts wextra" ${extra?'':'hidden'}><button class="btn ${P.loop?'on':''}" data-act="loop" aria-pressed="${P.loop}">${ic('repeat')}Ulangi</button><button class="btn ${store.get('auto',true)?'on':''}" data-act="auto" aria-pressed="${store.get('auto',true)}">${ic('skip-forward')}Otomatis</button><button class="btn" data-act="sleep">${ic('timer')}Timer</button><a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${id}">${ic('external-link')}YouTube</a></div>`;
    $('.wmeta').onclick=sheet;
    $('.wmore').onclick=e=>{extra=!extra;$('.wextra').hidden=!extra;e.currentTarget.setAttribute('aria-expanded',extra)};
    icons()};
@@ -1345,7 +1348,7 @@ const P=(()=>{
   }
   function ended(){
     save();
-    if(sleepEnd==='video'){setSleep(0);store.set('now',null);toast('Selamat tidur 🌙');return}
+    if(sleepEnd==='video'){setSleep(0);store.set('now',null);toast('Selamat tidur');return}
     if(P.loop){player.seekTo(0,true);player.playVideo();return}
     const n=nextVideo();if(!n){store.set('now',null);return}
     cache[n.v.id]||=n.v;
@@ -1435,20 +1438,31 @@ document.addEventListener('webkitfullscreenchange',onFullscreen);
 /* ---------- Timer tidur ---------- */
 let sleepEnd=0,sleepTick=null,sleepFired=false;
 const clock=sec=>{const t=Math.max(0,Math.ceil(sec)),h=Math.floor(t/3600),m=Math.floor(t/60)%60,d=String(t%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+d:m+':'+d};
-const overlay=t=>{const o=$('#tmo');if(o)o.textContent=t};
+// angka 7-segmen seperti jam digital LED
+const LEDSEG=['abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abc','abcdefg','abcfgd'],LEDPOS={a:'M3 1H9',b:'M11 3V9',c:'M11 13V19',d:'M3 21H9',e:'M1 13V19',f:'M1 3V9',g:'M3 11H9'};
+function led(txt){
+  let x=0,body='';
+  for(const ch of txt){
+    if(ch===':'){body+=`<path class="lon" d="M${x+1} 7h.1M${x+1} 15h.1"/>`;x+=6;continue}
+    body+=`<g transform="translate(${x} 0)">${Object.entries(LEDPOS).map(([k,d])=>`<path class="${LEDSEG[+ch]?.includes(k)?'lon':'loff'}" d="${d}"/>`).join('')}</g>`;x+=16;
+  }
+  return`<svg class="led" viewBox="-2 -1 ${x} 24" role="img" aria-label="${txt}">${body}</svg>`;
+}
+const timerFace=t=>uiPref().timerStyle==='ring'?`<span class="tm">${t}</span>`:led(t);
+const overlay=t=>{const o=$('#tmo');if(o)o.innerHTML=t?timerFace(t):''};
 function setSleep(val){
   clearInterval(sleepTick);sleepFired=false;
   sleepEnd=val==='video'?'video':val?Date.now()+val*6e4:0;
   const btn=$('#sleepBtn');btn.classList.toggle('on',!!sleepEnd);btn.classList.toggle('timing',!!sleepEnd);
-  if(!sleepEnd){overlay('');btn.innerHTML=ic('moon');btn.setAttribute('aria-label','Timer tidur');icons();return}
+  if(!sleepEnd){overlay('');btn.innerHTML=ic('timer');btn.setAttribute('aria-label','Timer tidur');icons();return}
   const draw=()=>{
     let left,total;
     if(sleepEnd==='video'){const len=player?.getDuration?.()||0,live=player?.getVideoData?.().isLive;total=live?0:len;left=total?Math.max(0,len-player.getCurrentTime()):0}
     else{left=(sleepEnd-Date.now())/1000;total=val*60;
-      if(left<=0){player?.pauseVideo?.();shortsPause?.();setSleep(0);sleepFired=true;toast('Waktu habis, video dijeda. Selamat tidur 🌙');return}}
+      if(left<=0){player?.pauseVideo?.();shortsPause?.();setSleep(0);sleepFired=true;toast('Waktu habis, video dijeda. Selamat tidur');return}}
     const txt=clock(left);
     btn.style.setProperty('--f',total?left/total:1);
-    btn.innerHTML=total?`<span class="tm">${txt}</span>`:ic('moon');overlay(total?'🌙 '+txt:'');
+    btn.innerHTML=total?timerFace(txt):ic('timer');overlay(total?txt:'');
     btn.setAttribute('aria-label',total?`Timer tidur, sisa ${txt}`:'Timer tidur, berhenti di akhir video');
     if(!total)icons();
   };
@@ -1457,7 +1471,7 @@ function setSleep(val){
 function sleepDialog(){
   const d=$('#dlg'),left=typeof sleepEnd==='number'&&sleepEnd?`Sisa ${Math.max(1,Math.ceil((sleepEnd-Date.now())/6e4))} menit`:sleepEnd?'Berhenti di akhir video ini':'Belum aktif';
   d.onclose=null;
-  d.innerHTML=`<h3>Timer tidur 🌙</h3><p class="muted">${left}</p><div class="row" style="margin:14px 0">${[15,30,45,60,90].map(m=>`<button class="btn" data-m="${m}">${m} mnt</button>`).join('')}<button class="btn" data-m="video">Akhir video</button></div><div class="row"><button class="btn" data-m="0">Matikan</button><button class="btn" data-m="x">Tutup</button></div>`;
+  d.innerHTML=`<h3>Timer tidur</h3><p class="muted">${left}</p><div class="row" style="margin:14px 0">${[15,30,45,60,90].map(m=>`<button class="btn" data-m="${m}">${m} mnt</button>`).join('')}<button class="btn" data-m="video">Akhir video</button></div><div class="row"><button class="btn" data-m="0">Matikan</button><button class="btn" data-m="x">Tutup</button></div>`;
   d.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;d.close();if(m==='x')return;setSleep(m==='video'?m:+m);toast(+m===0&&m!=='video'?'Timer dimatikan':'Timer tidur aktif')});
   d.showModal();
 }
@@ -1636,12 +1650,12 @@ function addDialog(id){
 
 /* ---------- Kustomisasi tampilan ---------- */
 const ACCENT={merah:['Merah','#e8101f','#ffe3e5'],biru:['Biru','#0a66e8','#e0edff'],hijau:['Hijau','#0b8a4a','#dcf3e7'],ungu:['Ungu','#7b3fe4','#ece3fd'],oranye:['Oranye','#d35400','#ffeadb'],pink:['Pink','#d6247a','#fde2ef'],toska:['Toska','#00838a','#d9f2f3'],emas:['Emas','#a66f00','#fcefd0'],cokelat:['Cokelat','#8a5537','#f2e6df'],abu:['Abu-abu','#5c6370','#e8eaee']};
-const uiPref=()=>({accent:'merah',list:'big',corner:'round',anim:'on',mascot:'on',hex:'#00a2ff',lines:'2',per:'24',start:'',reopen:'on',title:'',speed:'1',loop:'off',sleep:'0',resume:'on',whead:'off',pull:'on',hide:[],tabstyle:'solid',tabshape:'box',tabsel:'text',explore:'on',navstyle:'normal',navanim:'pop',shade:'std',font:'std',size:'normal',cols:'1',nav:'dock',navtext:'off',views:'on',splash:'on',name:'',side:'on',sidepos:'mid',sidecolor:'white',sidex:'left',sidefit:'float',sidelook:'one',sidesize:'m',sideshape:'round',sidemode:'push',sideBg:'',sideAlpha:'100',sideOrder:[],sideAdd:[],railBg:'',railText:'',railActive:'',navIcons:{},...store.get('ui',{})});
+const uiPref=()=>({accent:'merah',list:'big',corner:'round',anim:'on',mascot:'on',hex:'#00a2ff',lines:'2',per:'24',start:'',reopen:'on',title:'',speed:'1',loop:'off',sleep:'0',resume:'on',whead:'off',pull:'on',hide:[],tabstyle:'solid',tabshape:'box',tabsel:'text',explore:'on',navstyle:'normal',navanim:'pop',shade:'std',font:'std',size:'normal',cols:'1',nav:'dock',navtext:'off',views:'on',splash:'on',name:'',side:'on',sidepos:'mid',sidecolor:'white',sidex:'left',sidefit:'float',sidestick:'video',timerStyle:'led',timerColor:'red',sidelook:'one',sidesize:'m',sideshape:'round',sidemode:'push',sideBg:'',sideAlpha:'100',sideOrder:[],sideAdd:[],railBg:'',railText:'',railActive:'',navIcons:{},...store.get('ui',{})});
 function applyUi(){
   const u=uiPref(),h=document.documentElement,a=u.accent==='custom'?['',u.hex,u.hex+'22']:ACCENT[u.accent]||ACCENT.merah,dark=h.dataset.theme==='dark';
   if(u.accent==='merah')['--p','--s','--soft'].forEach(k=>h.style.removeProperty(k));
   else{h.style.setProperty('--p',a[1]);h.style.setProperty('--s',a[1]);h.style.setProperty('--soft',dark?a[1]+'33':a[2])}
-  for(const k of['list','corner','anim','mascot','shade','font','size','cols','nav','navtext','views','splash','whead','side','sidepos','sidecolor','sidex','sidefit','sidelook','sidesize','sideshape','tabstyle','tabshape','tabsel','explore','navstyle','navanim'])h.dataset[k]=u[k];
+  for(const k of['list','corner','anim','mascot','shade','font','size','cols','nav','navtext','views','splash','whead','side','sidepos','sidecolor','sidex','sidestick','timerStyle','timerColor','sidelook','sidesize','sideshape','timerStyle','timerColor','tabstyle','tabshape','tabsel','explore','navstyle','navanim'])h.dataset[k]=u[k];
   requestAnimationFrame(navBlob);
   document.querySelectorAll('.brand span,#splash b').forEach(x=>x.textContent=u.name||'VIDORA');
   h.style.setProperty('--rail-bg',u.railBg||'var(--sf)');h.style.setProperty('--rail-text',u.railText||'var(--mu)');h.style.setProperty('--rail-active',u.railActive||'var(--p)');
@@ -1666,7 +1680,7 @@ function sideEditor(u){
   return`<div class="opt"><b>Isi & urutan panel</b><div class="slist2">${ids.map((k,i)=>{const on=sideShown(u,k);return`<div class="srow"><span class="${on?'':'dim'}">${SIDE[k][0]}</span><button type="button" class="btn" data-k="sideup" data-v="${k}" aria-label="Naikkan ${SIDE[k][0]}" ${i?'':'disabled'}>↑</button><button type="button" class="btn" data-k="sidedown" data-v="${k}" aria-label="Turunkan ${SIDE[k][0]}" ${i<ids.length-1?'':'disabled'}>↓</button><button type="button" class="btn ${on?'on':''}" data-k="sidetoggle" data-v="${k}" aria-pressed="${on}">${on?'Tampil':'Sembunyi'}</button></div>`}).join('')}</div></div>`;
 }
 function sidePreview(u){
-  const text={theme:'☾<small>Tema</small>',sleep:'🌙<small>Timer</small>',bat:'87%<small>Baterai</small>',spd:'12<small>Mbps</small>',net:'Wi-Fi<small>Jaringan</small>',clk:'08.06<small>Jam</small>',loop:'🔁<small>Ulangi</small>',auto:'⏭<small>Otomatis</small>'};
+  const text={theme:'◐<small>Tema</small>',sleep:'30:00<small>Timer</small>',bat:'87%<small>Baterai</small>',spd:'12<small>Mbps</small>',net:'Wi-Fi<small>Jaringan</small>',clk:'08.06<small>Jam</small>',loop:'🔁<small>Ulangi</small>',auto:'⏭<small>Otomatis</small>'};
   return`<div class="sprev" aria-label="Pratinjau panel"><div class="sbox"><span class="sx">✕</span>${sideOrder(u).filter(k=>sideShown(u,k)).map(k=>`<span class="sit">${text[k]}</span>`).join('')}</div></div>`;
 }
 /* Gelembung cair di belakang menu aktif (gaya Liquid); posisi lama diingat supaya meluncur */
@@ -1750,7 +1764,7 @@ function pvArt(k,v,u){
    case'loop':return vd()+txt(v==='on'?'🔁 diulang':'1× saja');
    case'resume':return vd(b(v==='on'?'03:12':'00:00','t br h')+b('','pg h','width:'+(v==='on'?'60%':'4%')));
    case'speed':return vd(b(v+'x','t tr h'));
-   case'sleep':return txt(v==='0'?'🌙 ✕':'🌙 '+v+'′','big');
+   case'sleep':return txt(v==='0'?'✕':v+'′','big');
    case'whead':return (v==='on'?txt('🔍 Cari…','inp h'):'')+vd('','sm')+l('',70);
    case'side':return b(vd('','land')+(v==='on'?b(l()+l()+l(),'sd h'):''),'r');
    case'sidepos':return b(vd('','land')+b(l()+l(),'sd h p-'+v),'r');
@@ -1773,7 +1787,7 @@ function pvArt(k,v,u){
 function pvPart(k,u){
   const{box:b,line:l,row:r}=PV,vd=(c='')=>b('▶','vd sm '+c);
   if(['avatar','info','dur','prog','menu'].includes(k))return PV.card(k,1);
-  if(/^a(fav|later|save|loop|auto|sleep|yt)$/.test(k)){const t={afav:'♡ Suka',alater:'🕒 Nanti',asave:'🔖 Simpan',aloop:'🔁 Ulangi',aauto:'⏭ Otomatis',asleep:'🌙 Timer',ayt:'↗ YouTube'}[k];return vd()+l('',70)+r(b('','chp')+b(t,'chp h')+b('','chp'))}
+  if(/^a(fav|later|save|loop|auto|sleep|yt)$/.test(k)){const t={afav:'♡ Suka',alater:'🕒 Nanti',asave:'🔖 Simpan',aloop:'🔁 Ulangi',aauto:'⏭ Otomatis',asleep:'⏱ Timer',ayt:'↗ YouTube'}[k];return vd()+l('',70)+r(b('','chp')+b(t,'chp h')+b('','chp'))}
   if(k==='chan'||k==='descbox')return PV.watch(k);
   if(k==='chat'||k==='comments'||k==='recs')return vd()+l('',60)+b(k==='chat'?'💬 chat':k==='comments'?'Komentar':'▶ ▶ ▶','tx inp h');
   if(k.startsWith('cat'))return PV.tabs(k)+vd();
@@ -1785,14 +1799,14 @@ function pvPart(k,u){
   if(k==='resumebar')return vd()+b('▶ Lanjutkan','tx inp h');
   if(k==='recent')return b('🔍 Cari…','tx inp')+l('',60)+r(vd('h')+vd('h'));
   if(k.startsWith('nav'))return PV.nav(u,{h:k});
-  const side={sleepbtn:'🌙',sibat:'87%',sispd:'12 Mb',sinet:'Wi-Fi',siclk:'08:06'}[k];
+  const side={sleepbtn:'30:00',sibat:'87%',sispd:'12 Mb',sinet:'Wi-Fi',siclk:'08:06'}[k];
   return side?b(b('▶','vd land')+b(b(side,'t h'),'sd'),'r'):vd();
 }
 function pvDecorate(d){
   const u=uiPref(),art=(h,c='')=>`<span class="art ${c}" aria-hidden="true">${h}</span>`;
   d.querySelectorAll('.opt').forEach(o=>{
     o.querySelectorAll('button[data-k]:not(.sw)').forEach(x=>{
-      const{k,v}=x.dataset;if(['navicon','close','reset','export','nopic','railreset','sideup','sidedown','sidetoggle','sidebgreset','sidex','sidefit','sidelook','sidesize','sideshape'].includes(k))return;
+      const{k,v}=x.dataset;if(['navicon','close','reset','export','nopic','railreset','sideup','sidedown','sidetoggle','sidebgreset','sidex','sidestick','timerStyle','timerColor','sidelook','sidesize','sideshape'].includes(k))return;
       const h=k==='part'?pvPart(v,u):pvArt(k,v,u);if(!h)return;
       x.classList.add('tile');x.innerHTML=art(h)+`<em>${x.innerHTML}</em>`;x.closest('.row').classList.add('tiles');
     });
@@ -1832,9 +1846,10 @@ function customDialog(){
    +group('Kecepatan awal','speed',u.speed,['0.75','1','1.25','1.5','2'].map(x=>[x,x+'x']))+group('Timer tidur otomatis','sleep',u.sleep,[['0','Mati'],['15','15 mnt'],['30','30 mnt'],['60','60 mnt'],['90','90 mnt']]))}
   ${sec('tonton','Halaman tonton',group('Kolom pencarian di atas video','whead',u.whead,[['off','Sembunyi'],['on','Tampil']])+parts('watch'))}
   ${sec('panel','Panel samping pemutar',sidePreview(u)+group('Panel','side',u.side,onoff)+sideEditor(u)
-   +group('Sisi layar','sidex',u.sidex,[['left','Kiri'],['right','Kanan']])+group('Tinggi posisi','sidepos',u.sidepos,[['top','Atas'],['mid','Tengah'],['low','Bawah']])+group('Tepi','sidefit',u.sidefit,[['float','Melayang'],['dock','Menempel']])
+   +group('Sisi layar','sidex',u.sidex,[['left','Kiri'],['right','Kanan']])+group('Tinggi posisi','sidepos',u.sidepos,[['top','Atas'],['mid','Tengah'],['low','Bawah']])+group('Letak panel','sidestick',u.sidestick,[['video','Menempel video'],['edge','Di tepi layar']])
    +group('Model','sidelook',u.sidelook,[['card','Kartu terpisah'],['one','Satu bidang'],['none','Tanpa latar']])+group('Ukuran','sidesize',u.sidesize,[['s','Kecil'],['m','Sedang'],['l','Besar']])+group('Bentuk','sideshape',u.sideshape,[['square','Kotak'],['round','Membulat'],['pill','Kapsul']])
    +`<div class="opt"><b>Warna latar & transparansi</b><div class="colors"><label><input type="color" id="sideBg" value="${esc(u.sideBg||'#16161a')}">Latar</label><button type="button" class="btn ${u.sideBg?'':'on'}" data-k="sidebgreset">Ikut tema</button></div><label class="salpha">Kepekatan <output>${+u.sideAlpha}%</output><input type="range" id="sideAlpha" min="0" max="100" step="5" value="${+u.sideAlpha}"></label></div>`
+   +group('Gaya timer','timerStyle',u.timerStyle,[['led','Digital LED'],['ring','Lingkaran']])+group('Warna timer','timerColor',u.timerColor,[['red','Merah'],['accent','Aksen'],['green','Hijau'],['yellow','Kuning'],['white','Putih']])
    +group('Warna tulisan','sidecolor',u.sidecolor,[['white','Ikut tema'],['accent','Aksen'],['green','Hijau'],['yellow','Kuning']]))}
   ${sec('sidebar','Navbar bawah & sidebar',group('Gaya navbar bawah','navstyle',u.navstyle,[['normal','Biasa'],['liquid','Liquid']])+group('Animasi saat dipilih','navanim',u.navanim,[['pop','Membesar'],['bounce','Memantul'],['wiggle','Goyang'],['off','Mati']])+`<div class="opt"><b>Warna</b><div class="colors">${[['railBg','Latar',dark?'#17171b':'#ffffff'],['railText','Ikon & teks',dark?'#9a9ca6':'#6f737c'],['railActive','Menu aktif',dark?'#ff3b47':'#e8101f']].map(([k,l,def])=>`<label><input type="color" id="${k}" value="${esc(u[k]||def)}">${l}</label>`).join('')}</div><div class="row" style="margin-top:10px">${btn('railreset','','Ikuti warna tema',false)}</div></div>`
    +NAV.map(n=>`<div class="opt"><b>Ikon ${n[1]}</b><div class="icopick">${[...new Set([n[2],...NAVICONS[n[0]]])].map(x=>{const on=(u.navIcons?.[n[0]]||n[2])===x;return`<button type="button" class="btn ${on?'on':''}" data-k="navicon" data-n="${n[0]}" data-v="${x}" aria-label="Ikon ${x}" aria-pressed="${on}">${ic(x)}</button>`}).join('')}</div></div>`).join('')
@@ -2049,9 +2064,7 @@ html[data-sidepos=low] #sbtn{top:75%}
 html[data-sidex=right] #pbox:fullscreen #sbtn{left:auto;right:0;transform:translateY(-50%) scaleX(-1)}
 html[data-sidex=right] #pbox:fullscreen.sideopen #spanel{left:auto;right:0}
 #spanel,.sprev .sbox{flex-direction:column;gap:4px;color:var(--side-fg);font:600 13px/1.25 sans-serif;text-align:center;font-variant-numeric:tabular-nums}
-#spanel{top:0;bottom:0;transform:none;box-sizing:border-box;padding:6px;overflow:hidden auto;scrollbar-width:none;justify-content:flex-start}
-html[data-sidepos=mid] #spanel{justify-content:safe center}
-html[data-sidepos=low] #spanel{justify-content:safe flex-end}
+#spanel{top:50%;bottom:auto;transform:translateY(-50%);height:auto;max-height:calc(100% - 8px);box-sizing:border-box;padding:6px;overflow:hidden auto;scrollbar-width:none;justify-content:flex-start}
 .soff{display:none!important}
 #spanel>*{flex:none}
 #spanel>:is(div,button):not(.shead),.sprev .sbox>span{box-sizing:border-box;width:100%;height:auto;min-height:44px;margin:0;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;border-radius:var(--side-r,12px);background:none;color:inherit;font:inherit}
@@ -2065,12 +2078,13 @@ html[data-sidepos=low] #spanel{justify-content:safe flex-end}
 #spanel>:is(div,button):not(.shead){min-height:40px;padding:3px 0}
 html[data-sideshape=square]{--side-r:4px}
 html[data-sideshape=pill]{--side-r:999px}
-html[data-sidelook=one] #spanel,html[data-sidelook=one] .sprev .sbox{background:var(--side-bg);border:1px solid var(--ln);border-radius:16px}
+#spanel,.sprev .sbox{border:2px solid var(--p);border-radius:16px}
+html[data-sidepos=top] #spanel{top:4px;transform:none}
+html[data-sidepos=low] #spanel{top:auto;bottom:4px;transform:none}
+html[data-sidelook=one] #spanel,html[data-sidelook=one] .sprev .sbox{background:var(--side-bg)}
 html[data-sidelook=card] #spanel>:is(div,button):not(.shead,.sact.on),html[data-sidelook=card] .sprev .sbox>span{background:var(--side-bg)}
-html[data-sidefit=float] #spanel{top:6px;bottom:6px;margin:0 6px}
-html[data-sidefit=dock] #spanel{border-radius:0}
-html[data-sideshape=square][data-sidelook=one] :is(#spanel,.sprev .sbox){border-radius:4px}
-html[data-sideshape=pill][data-sidelook=one] :is(#spanel,.sprev .sbox){border-radius:30px;padding-block:14px}
+html[data-sideshape=square] :is(#spanel,.sprev .sbox){border-radius:4px}
+html[data-sideshape=pill] :is(#spanel,.sprev .sbox){border-radius:30px;padding-block:14px}
 html[data-sidesize=s] :is(#spanel,.sprev .sbox){font-size:11px}
 html[data-sidesize=l] :is(#spanel,.sprev .sbox){font-size:16px}
 html[data-sidecolor=accent] :is(#spanel,.sprev) .sit,html[data-sidecolor=accent] #spanel p{color:var(--p)}
@@ -2082,6 +2096,17 @@ html[data-sidex=right] .sprev{justify-content:flex-end}
 html[data-sidesize=s] .sprev .sbox{width:64px}html[data-sidesize=l] .sprev .sbox{width:100px}
 .sprev small,#spanel small{display:block;font-size:10px;font-weight:400;opacity:.7;overflow-wrap:anywhere}
 .slist2{display:grid;gap:6px}.srow{display:flex;align-items:center;gap:6px}.srow span{flex:1;min-width:0}.srow span.dim{opacity:.45}.srow .btn{padding:6px 10px}.srow .btn:disabled{opacity:.3}
+/* angka timer LED */
+.led{display:block;height:18px;width:auto;max-width:100%;fill:none;stroke-width:2.4;stroke-linecap:round;stroke:var(--led,#ff2b2b)}
+.led .lon{filter:drop-shadow(0 0 1.5px var(--led,#ff2b2b))}.led .loff{opacity:.14}
+html[data-timer-color=accent]{--led:var(--p)}
+html[data-timer-color=green]{--led:#22e06b}html[data-timer-color=yellow]{--led:#ffc21a}html[data-timer-color=white]{--led:#fff}
+html[data-timer-style=led] .tmo:not(:empty){background:#0b0b0d;border:2px solid var(--p);border-radius:10px;padding:6px 8px}
+html[data-timer-style=led] .tmo .led{height:22px}
+html[data-timer-style=led] #sleepBtn.timing:before,html[data-timer-style=led] #sleepBtn.timing:after{display:none}
+html[data-timer-style=led] #sleepBtn.timing{background:#0b0b0d;border-radius:10px;width:auto;min-width:64px;padding:0 6px}
+html[data-timer-style=led] #spanel>#sleepBtn.timing{width:100%;height:36px;min-height:36px;border-radius:8px}
+#spanel>#sleepBtn svg.led{width:calc(100% - 8px);height:22px}
 .salpha{display:block;margin-top:8px}
 /* timer di panel: lingkaran progres yang berputar, cukup tampil satu kali */
 #spanel>#sleepBtn.timing{position:relative;width:48px;height:48px;min-height:48px;align-self:center;border-radius:50%;padding:0;font-size:12px}
@@ -2276,7 +2301,7 @@ const act=(id,act,icon,label)=>`<button type="button" id="${id}" class="sact" da
 box.insertAdjacentHTML('beforeend',`<button type="button" id="sbtn" aria-label="Buka panel">&#8250;</button><div id="spanel"><div class="shead"><button type="button" id="sclose" aria-label="Tutup">${ic('x')}</button></div><button type="button" id="stheme" aria-label="Ganti tema"></button>${row('si-bat','battery-medium','<span id="sbat">–</span>','Baterai')}${row('si-spd','gauge','<span id="snet">–</span>','Mbps')}${row('si-net','wifi','<span id="styp">–</span>','Jaringan')}${row('si-clk','clock','<span id="sclk">–</span>','Jam')}${act('sloop','loop','repeat','Ulangi')}${act('sauto','auto','skip-forward','Otomatis')}</div>`);
 const $id=i=>document.getElementById(i);
 const sb=$id('sleepBtn');if(sb){sb.insertAdjacentHTML('beforeend','<p><small>Timer</small></p>');$id('spanel').append(sb)}
-const themeIcon=()=>{$id('stheme').innerHTML=ic(document.documentElement.dataset.theme==='dark'?'sun':'moon')+'<p><small>Tema</small></p>';icons()};
+const themeIcon=()=>{$id('stheme').innerHTML=ic(document.documentElement.dataset.theme==='dark'?'sun':'contrast')+'<p><small>Tema</small></p>';icons()};
 sideApply(uiPref());themeIcon();
 const top=document.querySelector('.top'),fb=$id('findBtn'),q=$id('q');
 fb.onclick=()=>{top.classList.add('searching');q.focus()};
@@ -2298,9 +2323,12 @@ function fit(){
   vid.style.marginLeft=vid.style.marginRight='';
   if(!box.classList.contains('sideopen'))return;
   const u=uiPref(),p=$id('spanel'),w={s:56,m:68,l:84}[u.sidesize]||68;
-  p.style.width=w+'px';
-  // ruang sama di kiri & kanan supaya video tetap di tengah
-  vid.style.marginLeft=vid.style.marginRight=w+(u.sidefit==='dock'?0:12)+'px';
+  p.style.width=w+'px';p.style.left=p.style.right='';
+  const W=box.clientWidth,H=box.clientHeight,pic=x=>Math.max(0,(x-Math.min(x,H*16/9))/2);
+  let gap=pic(W);
+  // hitam di samping kurang lebar: video dikecilkan sama besar di kiri & kanan
+  if(gap<w){vid.style.marginLeft=vid.style.marginRight=w+'px';gap=w+pic(W-2*w)}
+  p.style[u.sidex==='right'?'right':'left']=(u.sidestick==='edge'?4:Math.max(0,gap-w))+'px';
 }
 addEventListener('sidefit',fit);
 function side(on){
