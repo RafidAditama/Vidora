@@ -2061,11 +2061,8 @@ html[data-sidepos=low] #spanel{justify-content:safe flex-end}
 #spanel>:is(button,div):not(.shead):active{background:var(--ln)}
 .shead{display:flex;flex-direction:column;gap:4px;padding-bottom:6px;margin-bottom:2px;border-bottom:1px solid var(--ln);order:-1}
 #spanel .shead button{display:flex;align-items:center;justify-content:center;align-self:center;height:32px;min-width:32px;width:auto;margin:0;padding:0;border:0;border-radius:var(--side-r,12px);color:inherit;background:none}
-#spanel:not(.wide) small{display:none}
-#spanel:not(.wide)>:is(div,button):not(.shead){min-height:40px;padding:3px 0}
-#spanel.wide .shead{flex-direction:row;justify-content:space-between}
-#spanel.wide>:is(div,button):not(.shead){flex-direction:row;justify-content:flex-start;gap:12px;padding:5px 12px;text-align:left}
-#spanel.wide p{display:flex;flex-direction:column-reverse}#spanel.wide small{font-size:11px}
+#spanel small{display:none!important}
+#spanel>:is(div,button):not(.shead){min-height:40px;padding:3px 0}
 html[data-sideshape=square]{--side-r:4px}
 html[data-sideshape=pill]{--side-r:999px}
 html[data-sidelook=one] #spanel,html[data-sidelook=one] .sprev .sbox{background:var(--side-bg);border:1px solid var(--ln);border-radius:16px}
@@ -2085,6 +2082,10 @@ html[data-sidex=right] .sprev{justify-content:flex-end}
 html[data-sidesize=s] .sprev .sbox{width:64px}html[data-sidesize=l] .sprev .sbox{width:100px}
 .sprev small,#spanel small{display:block;font-size:10px;font-weight:400;opacity:.7;overflow-wrap:anywhere}
 .slist2{display:grid;gap:6px}.srow{display:flex;align-items:center;gap:6px}.srow span{flex:1;min-width:0}.srow span.dim{opacity:.45}.srow .btn{padding:6px 10px}.srow .btn:disabled{opacity:.3}
+.salpha{display:block;margin-top:8px}
+/* timer di panel: lingkaran progres yang berputar, cukup tampil satu kali */
+#spanel>#sleepBtn.timing{position:relative;width:48px;height:48px;min-height:48px;align-self:center;border-radius:50%;padding:0;font-size:12px}
+#pbox.sideopen:has(#sleepBtn.timing:not(.soff)) #tmo{display:none!important}
 .salpha{display:block;margin-top:8px}.salpha input{width:100%}
 #dlg.full[open]{position:fixed;inset:0;margin:0;width:100%;max-width:100%;height:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0;display:flex;flex-direction:column;zoom:1;padding:calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom))}
 #dlg.full .custom{flex:1;min-height:0;max-height:none}
@@ -2272,11 +2273,10 @@ const box=document.getElementById('pbox');if(!box)return;
 const vid=box.querySelector('.vid');
 const row=(cls,icon,val,label)=>`<div class="${cls}">${ic(icon)}<p>${val}<small${cls==='si-bat'?' id="schg"':''}>${label}</small></p></div>`;
 const act=(id,act,icon,label)=>`<button type="button" id="${id}" class="sact" data-act="${act}">${ic(icon)}<p><small>${label}</small></p></button>`;
-box.insertAdjacentHTML('beforeend',`<button type="button" id="sbtn" aria-label="Buka panel">&#8250;</button><div id="spanel"><div class="shead"><button type="button" id="swide" aria-label="Lebarkan panel">${ic('panel-left')}</button><button type="button" id="sclose" aria-label="Tutup">${ic('x')}</button></div><button type="button" id="stheme" aria-label="Ganti tema"></button>${row('si-bat','battery-medium','<span id="sbat">–</span>','Baterai')}${row('si-spd','gauge','<span id="snet">–</span>','Mbps')}${row('si-net','wifi','<span id="styp">–</span>','Jaringan')}${row('si-clk','clock','<span id="sclk">–</span>','Jam')}${act('sloop','loop','repeat','Ulangi')}${act('sauto','auto','skip-forward','Otomatis')}</div>`);
+box.insertAdjacentHTML('beforeend',`<button type="button" id="sbtn" aria-label="Buka panel">&#8250;</button><div id="spanel"><div class="shead"><button type="button" id="sclose" aria-label="Tutup">${ic('x')}</button></div><button type="button" id="stheme" aria-label="Ganti tema"></button>${row('si-bat','battery-medium','<span id="sbat">–</span>','Baterai')}${row('si-spd','gauge','<span id="snet">–</span>','Mbps')}${row('si-net','wifi','<span id="styp">–</span>','Jaringan')}${row('si-clk','clock','<span id="sclk">–</span>','Jam')}${act('sloop','loop','repeat','Ulangi')}${act('sauto','auto','skip-forward','Otomatis')}</div>`);
 const $id=i=>document.getElementById(i);
 const sb=$id('sleepBtn');if(sb){sb.insertAdjacentHTML('beforeend','<p><small>Timer</small></p>');$id('spanel').append(sb)}
 const themeIcon=()=>{$id('stheme').innerHTML=ic(document.documentElement.dataset.theme==='dark'?'sun':'moon')+'<p><small>Tema</small></p>';icons()};
-const wide=on=>{$id('spanel').classList.toggle('wide',on);store.set('sidewide',on);$id('swide').setAttribute('aria-expanded',on);fit()};
 sideApply(uiPref());themeIcon();
 const top=document.querySelector('.top'),fb=$id('findBtn'),q=$id('q');
 fb.onclick=()=>{top.classList.add('searching');q.focus()};
@@ -2297,9 +2297,10 @@ function draw(){
 function fit(){
   vid.style.marginLeft=vid.style.marginRight='';
   if(!box.classList.contains('sideopen'))return;
-  const u=uiPref(),p=$id('spanel'),w=(p.classList.contains('wide')?{s:144,m:168,l:192}:{s:56,m:68,l:84})[u.sidesize]||68;
+  const u=uiPref(),p=$id('spanel'),w={s:56,m:68,l:84}[u.sidesize]||68;
   p.style.width=w+'px';
-  vid.style[u.sidex==='right'?'marginRight':'marginLeft']=w+(u.sidefit==='dock'?0:12)+'px';
+  // ruang sama di kiri & kanan supaya video tetap di tengah
+  vid.style.marginLeft=vid.style.marginRight=w+(u.sidefit==='dock'?0:12)+'px';
 }
 addEventListener('sidefit',fit);
 function side(on){
@@ -2310,8 +2311,6 @@ function side(on){
 $id('sbtn').onclick=()=>side(true);
 $id('sclose').onclick=()=>side(false);
 $id('stheme').onclick=()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;store.set('theme',next);applyUi();paintTheme();themeIcon()};
-$id('swide').onclick=()=>wide(!$id('spanel').classList.contains('wide'));
-wide(!!store.get('sidewide',false));
 document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement!==box)side(false)});
 window.ResizeObserver&&new ResizeObserver(fit).observe(vid);
 addEventListener('resize',fit);
