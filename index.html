@@ -1297,7 +1297,7 @@ function saveHist(v){if(store.get('pause',false))return;const old=hist().find(x=
 const P=(()=>{
   const box=$('#pbox');
   let cur=null,ready=false,loaded='',tick,mode='',rec=null,state=-1,making=false,gen=0;
-  const played=new Set();
+  const played=new Set(),trail=[];
   const dataId=()=>player?.getVideoData?.()?.video_id;
 
   function save(){
@@ -1328,7 +1328,7 @@ const P=(()=>{
       onAutoplayBlocked(e){e.target.mute();e.target.playVideo();if($('#perr')){$('#perr').innerHTML=`<button class="btn pri" data-act="unmute" style="margin-top:12px">${ic('volume-2')}Nyalakan suara</button>`;icons()}},
       onReady(e){ready=true;making=false;if(sleepFired||mode!=='watch'){e.target.pauseVideo();return}if(cur&&loaded!==cur.id)load()},
       onStateChange(e){
-        if(!cur)return;state=e.data;clearInterval(tick);
+        if(!cur)return;state=e.data;box.dataset.state=e.data;clearInterval(tick);
         if(e.data===1&&mode!=='watch'){player.pauseVideo();return}
         if(e.data===1){if(rated!==cur.id){rated=cur.id;const r=+uiPref().speed||1;if(r!==1)player.setPlaybackRate(r)}title();tick=setInterval(save,5000)}else if(e.data===2)save();
         else if(e.data===0&&dataId()===cur.id)ended();
@@ -1370,6 +1370,7 @@ const P=(()=>{
     if(!same)save();
     const n=store.get('now',null),keep=n?.id===v.id?n.len:hist().find(x=>x.id===v.id)?.len||0,at=startAt(v);
     cur={id:v.id,pl:pl||'',v};played.add(v.id);box.hidden=false;
+    if(trail.at(-1)?.id!==v.id)trail.push({id:v.id,pl:pl||''});
     if(queue().some(x=>x.id===v.id)){store.set('q',queue().filter(x=>x.id!==v.id));queuePanel()}
     store.set('dismiss','');
     if(!same){state=-1;saveHist(v);store.set('now',{id:v.id,pl:cur.pl,pos:at,len:keep,v:{...slim(v),live:v.live}})}
@@ -1397,6 +1398,26 @@ const P=(()=>{
     cur=null;ready=false;making=false;box.hidden=true;setMode('');
     if(forget)store.set('now',null);
   }
+  function skip(d){
+    if(!cur)return;
+    const pl=lists().find(p=>p.id===cur.pl),i=pl?pl.items.findIndex(x=>x.id===cur.id):-1;
+    if(d<0){
+      if(i>0){const p=pl.items[i-1];cache[p.id]||=p;location.hash=link(p.id,pl.id);return}
+      if(trail.length<2)return toast('Belum ada video sebelumnya');
+      trail.pop();const t=trail.at(-1);location.hash=link(t.id,t.pl||undefined);return;
+    }
+    let n=queue()[0]?{v:queue()[0]}:i>=0&&pl.items[i+1]?{v:pl.items[i+1],pl:pl.id}:null;
+    if(!n&&rec?.id===cur.id){const v=visible(rec.list).find(x=>!played.has(x.id));if(v)n={v}}
+    if(!n){prepare();return toast('Video berikutnya belum tersedia, coba lagi sebentar')}
+    cache[n.v.id]||=n.v;location.hash=link(n.v.id,n.pl);
+  }
+  const bar=document.createElement('div');bar.className='pskip';
+  bar.innerHTML='<button type="button" data-skip="-1" aria-label="Video sebelumnya"></button><button type="button" data-skip="1" aria-label="Video berikutnya"></button>';
+  box.querySelector('.vid').after(bar);
+  const fit=()=>{const v=box.querySelector('.vid');bar.style.top=uiPref().pbtn==='side'?v.offsetTop+v.offsetHeight/2+'px':''};
+  window.ResizeObserver&&new ResizeObserver(fit).observe(box.querySelector('.vid'));addEventListener('sidefit',fit);
+  bar.onclick=e=>{const b=e.target.closest('[data-skip]');if(b){e.stopPropagation();skip(+b.dataset.skip)}};
+
   /* panel "Video lainnya" di layar penuh: video mengecil, tidak tertutup */
   function drawMore(){
     const el=$('#morep'),a=visible(rec?.list||[]);
@@ -1650,13 +1671,18 @@ function addDialog(id){
 
 /* ---------- Kustomisasi tampilan ---------- */
 const ACCENT={merah:['Merah','#e8101f','#ffe3e5'],biru:['Biru','#0a66e8','#e0edff'],hijau:['Hijau','#0b8a4a','#dcf3e7'],ungu:['Ungu','#7b3fe4','#ece3fd'],oranye:['Oranye','#d35400','#ffeadb'],pink:['Pink','#d6247a','#fde2ef'],toska:['Toska','#00838a','#d9f2f3'],emas:['Emas','#a66f00','#fcefd0'],cokelat:['Cokelat','#8a5537','#f2e6df'],abu:['Abu-abu','#5c6370','#e8eaee']};
-const uiPref=()=>({accent:'merah',list:'big',corner:'round',anim:'on',mascot:'on',hex:'#00a2ff',lines:'2',per:'24',start:'',reopen:'on',title:'',speed:'1',loop:'off',sleep:'0',resume:'on',whead:'off',pull:'on',hide:[],tabstyle:'solid',tabshape:'box',tabsel:'text',explore:'on',navstyle:'normal',navanim:'pop',shade:'std',font:'std',size:'normal',cols:'1',nav:'dock',navtext:'off',views:'on',splash:'on',name:'',side:'on',sidepos:'mid',sidecolor:'white',sidex:'left',sidefit:'float',sidestick:'video',timerStyle:'led',timerColor:'red',sidelook:'one',sidesize:'m',sideshape:'round',sidemode:'push',sideBg:'',sideAlpha:'100',sideOrder:[],sideAdd:[],navshape:'std',navbtn:'',navorder:[],navhide:[],navadd:[],navname:{},railBg:'',railText:'',railActive:'',navIcons:{},...store.get('ui',{})});
+const AREAS=[['cat','Tombol kategori','Semua, Musik, Gaming, dan lainnya di beranda.','Musik'],['watch','Tombol halaman tonton','Suka, bagikan, simpan, dan berlangganan di bawah video.','Bagikan'],['panel','Tombol panel pemutar','Tombol di panel samping saat layar penuh.','Jam'],['main','Tombol umum','Selesai, menu Kustomisasi, dan tombol lain.','Selesai']];
+const uiPref=()=>({accent:'merah',list:'big',corner:'round',anim:'on',mascot:'on',hex:'#00a2ff',lines:'2',per:'24',start:'',reopen:'on',title:'',speed:'1',loop:'off',sleep:'0',resume:'on',whead:'off',pull:'on',hide:[],tabstyle:'solid',tabshape:'box',tabsel:'text',explore:'on',navstyle:'normal',navanim:'pop',shade:'std',font:'std',size:'normal',cols:'1',nav:'dock',navtext:'off',views:'on',splash:'on',name:'',side:'on',sidepos:'mid',sidecolor:'white',sidex:'left',sidefit:'float',sidestick:'video',timerStyle:'led',timerColor:'red',sidelook:'one',sidesize:'m',sideshape:'round',sidemode:'push',sideBg:'',sideAlpha:'100',sideOrder:[],sideAdd:[],navshape:'std',navbtn:'',navorder:[],navhide:[],navadd:[],navname:{},navsize:'m',pbtn:'side',pshow:'always',pshape:'circle',psize:'m',pcolor:'',picon:'skip',scat:'std',swatch:'std',spanel:'std',smain:'std',ccat:'',cwatch:'',cpanel:'',cmain:'',railBg:'',railText:'',railActive:'',navIcons:{},...store.get('ui',{})});
 function applyUi(){
   const u=uiPref(),h=document.documentElement,a=u.accent==='custom'?['',u.hex,u.hex+'22']:ACCENT[u.accent]||ACCENT.merah,dark=h.dataset.theme==='dark';
   if(u.accent==='merah')['--p','--s','--soft'].forEach(k=>h.style.removeProperty(k));
   else{h.style.setProperty('--p',a[1]);h.style.setProperty('--s',a[1]);h.style.setProperty('--soft',dark?a[1]+'33':a[2])}
-  for(const k of['list','corner','anim','mascot','shade','font','size','cols','nav','navtext','views','splash','whead','side','sidepos','sidecolor','sidex','sidestick','timerStyle','timerColor','sidelook','sidesize','sideshape','timerStyle','timerColor','tabstyle','tabshape','tabsel','explore','navstyle','navanim','navshape'])h.dataset[k]=u[k];
-  h.toggleAttribute('data-navbtn',/^#[0-9a-f]{6}$/i.test(u.navbtn));h.style.setProperty('--nav-btn',u.navbtn||'var(--soft)');
+  for(const k of['list','corner','anim','mascot','shade','font','size','cols','nav','navtext','views','splash','whead','side','sidepos','sidecolor','sidex','sidestick','timerStyle','timerColor','sidelook','sidesize','sideshape','timerStyle','timerColor','tabstyle','tabshape','tabsel','explore','navstyle','navanim','navshape','navsize','pbtn','pshow','pshape','psize'])h.dataset[k]=u[k];
+  h.toggleAttribute('data-navbtn',/^#[0-9a-f]{6}$/i.test(u.navbtn));h.style.setProperty('--pbg',/^#[0-9a-f]{6}$/i.test(u.pcolor)?u.pcolor:'rgba(0,0,0,.6)');drawSkip(u);
+  h.style.setProperty('--nav-btn',u.navbtn||'var(--soft)');
+  for(const[a]of AREAS){h.dataset['s'+a]=u['s'+a];const c=u['c'+a],ok=/^#[0-9a-f]{6}$/i.test(c),n=ok?parseInt(c.slice(1),16):0;
+    h.toggleAttribute('data-c'+a,ok);
+    if(ok){h.style.setProperty('--c'+a,c);h.style.setProperty('--f'+a,(n>>16)*.299+(n>>8&255)*.587+(n&255)*.114>150?'#111':'#fff')}}
   requestAnimationFrame(navBlob);
   document.querySelectorAll('.brand span,#splash b').forEach(x=>x.textContent=u.name||'VIDORA');
   h.style.setProperty('--rail-bg',u.railBg||'var(--sf)');h.style.setProperty('--rail-text',u.railText||'var(--mu)');h.style.setProperty('--rail-active',u.railActive||'var(--p)');
@@ -1694,6 +1720,25 @@ function renderRail(){
   const u=uiPref(),list=navAll(u).filter(n=>navShown(u,n[0])),active=list.some(n=>n[0]===railFn)?railFn:railOn;
   $('#rail').innerHTML=`<nav aria-label="Menu utama"><button class="tog" data-act="rail" aria-label="Buka/tutup menu">${ic('panel-left')}<span>Ciutkan</span></button>${list.map(n=>{const t=esc(navLabel(u,n));return`<a href="#/${n[0]}" class="${n[0]===active?'on':''}" aria-label="${t}" title="${t}" ${n[0]===active?'aria-current="page"':''}>${ic(u.navIcons?.[n[0]]||n[2])}<span>${t}</span></a>`}).join('')}</nav>`;
   icons();
+}
+function navPreview(u){
+  return`<div class="nprev" aria-label="Contoh sidebar">${navAll(u).filter(n=>navShown(u,n[0])).map((n,i)=>`<span class="${i?'':'on'}"><i>${ic(u.navIcons?.[n[0]]||n[2])}</i><small>${esc(navLabel(u,n))}</small></span>`).join('')}</div>`;
+}
+const note=t=>`<p class="hint">${t}</p>`;
+const SECNOTE={warna:'Mengubah tema dan warna tombol di seluruh aplikasi.',gaya:'Mengubah gambar, nama aplikasi, huruf, ukuran, dan sudut.',kartu:'Mengatur tampilan daftar video: besar kartu, kolom, dan info yang muncul.',beranda:'Mengatur halaman awal dan tombol kategori di beranda.',putar:'Mengatur cara video diputar: otomatis, ulangi, kecepatan, dan timer.',tonton:'Memilih bagian yang tampil di halaman tonton.',panel:'Panel kecil di samping pemutar saat layar penuh.',sidebar:'Menu di samping layar (di HP ada di bawah). Contoh di bawah ikut berubah sesuai pilihan.',tombol:'Bentuk dan warna tombol, diatur per bagian. Tombol contoh ikut berubah.',cadang:'Simpan pengaturan ke file, atau pulihkan lagi nanti.'};
+var PICON={skip:['skip-back','skip-forward'],chevron:['chevron-left','chevron-right'],rewind:['rewind','fast-forward']};
+function drawSkip(u){
+  document.querySelectorAll('.pskip [data-skip]').forEach(b=>{b.innerHTML=ic((PICON[u.picon]||PICON.skip)[b.dataset.skip<0?0:1])});icons();
+}
+function skipEditor(u){
+  const i=PICON[u.picon]||PICON.skip,g=(t,k,o)=>`<div class="opt"><b>${t}</b><div class="row">${o.map(([v,l])=>`<button type="button" class="btn ${u[k]===v?'on':''}" data-k="${k}" data-v="${v}" aria-pressed="${u[k]===v}">${l}</button>`).join('')}</div></div>`;
+  return`<div class="opt"><b>Tombol sebelumnya & berikutnya</b>${note('Pindah video tanpa keluar dari pemutar. Gambar ini contoh hasilnya.')}<div class="pdemo"><div class="scr"><span class="play">▶</span></div><div class="pskip"><button type="button" tabindex="-1">${ic(i[0])}</button><button type="button" tabindex="-1">${ic(i[1])}</button></div></div></div>`
+  +g('Letak','pbtn',[['side','Di samping play'],['below','Di bawah video'],['off','Sembunyi']])+g('Kapan tampil (di samping play)','pshow',[['always','Selalu'],['pause','Saat dijeda']])
+  +g('Bentuk','pshape',[['circle','Lingkaran'],['round','Lengkung'],['square','Kotak']])+g('Ukuran','psize',[['s','Kecil'],['m','Sedang'],['l','Besar']])+g('Gambar ikon','picon',[['skip',ic('skip-forward')],['chevron',ic('chevron-right')],['rewind',ic('fast-forward')]])
+  +`<div class="opt"><b>Warna tombol</b><div class="colors"><label><input type="color" data-area="pcolor" value="${esc(u.pcolor||'#000000')}">Warna</label><button type="button" class="btn ${u.pcolor?'':'on'}" data-k="creset" data-v="pcolor">Warna awal</button></div></div>`;
+}
+function areaEditor(u){
+  return AREAS.map(([a,title,text,sample])=>`<div class="opt"><b>${title}</b>${note(text)}<div class="sample sm-${a}"><span>${sample}</span></div><div class="row">${[['std','Bawaan'],['pill','Bulat'],['round','Lengkung'],['square','Kotak']].map(([v,l])=>`<button type="button" class="btn ${u['s'+a]===v?'on':''}" data-k="s${a}" data-v="${v}" aria-pressed="${u['s'+a]===v}">${l}</button>`).join('')}</div><div class="colors" style="margin-top:8px"><label><input type="color" data-area="c${a}" value="${esc(u['c'+a]||'#e5e7eb')}">Warna</label><button type="button" class="btn ${u['c'+a]?'':'on'}" data-k="creset" data-v="c${a}">Ikut tema</button></div></div>`).join('');
 }
 function navEditor(u){
   const all=navAll(u);
@@ -1736,7 +1781,7 @@ function uiCss(u){
    +(logo?`.brand img{content:url("${logo}");object-fit:cover}`:'')+(m?`.mascot img,#rf img,.ptr img{content:url("${m}")}`:'');
 }
 const openSec=new Set(['warna']);
-const NAVICONS={'':['layout-grid','compass','flame','tv-minimal'],shorts:['zap','play','smartphone','film'],subs:['bell','rss','users','heart'],library:['folder','bookmark','list-video','clock'],settings:['sliders-horizontal','wrench','user','menu']};
+const NAVICONS={history:['clock','rotate-ccw','list'],favorites:['heart','star','thumbs-up'],playlists:['list-video','list-music','folder'],later:['bookmark','clock','flag'],'':['layout-grid','compass','flame','tv-minimal'],shorts:['zap','play','smartphone','film'],subs:['bell','rss','users','heart'],library:['folder','bookmark','list-video','clock'],settings:['sliders-horizontal','wrench','user','menu']};
 const shrink=async(file,max,type)=>{const img=await createImageBitmap(file),r=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');
   c.width=img.width*r;c.height=img.height*r;c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL(type,.72)};
 const PICS={wall:['Wallpaper',1280,'image/jpeg'],logo:['Logo di dalam app',192,'image/png'],mimg:['Gambar maskot',320,'image/png']};
@@ -1788,6 +1833,8 @@ function pvArt(k,v,u){
    case'nav':return PV.nav(u,{pos:v,style:'normal'});
    case'navtext':return PV.nav(u,{text:v});
    case'navstyle':return PV.nav(u,{style:v});
+   case'navshape':return b(ic('house'),'nvb sh-'+v);
+   case'navsize':return b(ic('house'),'nvb sz-'+v);
    case'navanim':return b(ic('house'),'demo a-'+v);
    case'wall':return b(vd('','sm')+l(),'scr wl',safeImg(store.get('wall',''))?`background-image:url('${store.get('wall','')}')`:'');
    case'logo':return r(b(safeImg(store.get('logo',''))?`<img class="mc" src="${store.get('logo','')}" alt="">`:'▶','dot h big')+l('',50))+vd('','sm');
@@ -1822,7 +1869,7 @@ function pvDecorate(d){
   const u=uiPref(),art=(h,c='')=>`<span class="art ${c}" aria-hidden="true">${h}</span>`;
   d.querySelectorAll('.opt').forEach(o=>{
     o.querySelectorAll('button[data-k]:not(.sw)').forEach(x=>{
-      const{k,v}=x.dataset;if(['navicon','close','reset','export','nopic','railreset','sideup','sidedown','sidetoggle','sidebgreset','navup','navdown','navtoggle','navbtnreset','navshape','sidex','sidestick','timerStyle','timerColor','sidelook','sidesize','sideshape'].includes(k))return;
+      const{k,v}=x.dataset;if(['navicon','close','reset','export','nopic','railreset','sideup','sidedown','sidetoggle','sidebgreset','navup','navdown','navtoggle','navbtnreset','creset','pbtn','pshow','pshape','psize','picon','scat','swatch','spanel','smain','sidex','sidestick','timerStyle','timerColor','sidelook','sidesize','sideshape'].includes(k))return;
       const h=k==='part'?pvPart(v,u):pvArt(k,v,u);if(!h)return;
       x.classList.add('tile');x.innerHTML=art(h)+`<em>${x.innerHTML}</em>`;x.closest('.row').classList.add('tiles');
     });
@@ -1844,9 +1891,9 @@ function customDialog(){
   const parts=g=>`<div class="opt"><b>Yang ditampilkan (ketuk untuk tampil/sembunyi)</b><div class="row">${Object.entries(PARTS).filter(([,p])=>p[0]===g).map(([k,p])=>btn('part',k,p[1],!u.hide.includes(k))).join('')}</div></div>`;
   const pic=k=>`<div class="opt"><b>${PICS[k][0]}</b><div class="row"><label class="btn">Pilih foto<input type="file" data-pic="${k}" accept="image/*" hidden></label>${store.get(k,'')?btn('nopic',k,'Hapus',false):''}</div></div>`;
   const text=(title,k,ph,max)=>`<div class="opt"><b>${title}</b><input class="field" data-text="${k}" maxlength="${max}" placeholder="${ph}" value="${esc(u[k])}" style="width:100%;margin:0" aria-label="${title}"></div>`;
-  const sec=(id,title,body)=>`<section class="custom-section" data-sec="${id}" ${openSec.has(id)?'':'hidden'}><h4>${title}</h4>${body}</section>`;
+  const sec=(id,title,body)=>`<section class="custom-section" data-sec="${id}" ${openSec.has(id)?'':'hidden'}><h4>${title}</h4>${note(SECNOTE[id])}${body}</section>`;
   d.classList.add('full');d.onclose=()=>d.classList.remove('full');
-  d.innerHTML=`<div class="chd"><h3>Kustomisasi</h3></div><nav class="custom-nav" aria-label="Bagian kustomisasi">${[['warna','Warna'],['gaya','Gaya'],['kartu','Kartu'],['beranda','Beranda'],['putar','Pemutar'],['tonton','Tonton'],['panel','Panel'],['sidebar','Sidebar'],['cadang','Cadangan']].map(([id,label])=>`<button type="button" class="btn ${openSec.has(id)?'on':''}" data-section="${id}">${label}</button>`).join('')}</nav><div class="custom">
+  d.innerHTML=`<div class="chd"><h3>Kustomisasi</h3></div><nav class="custom-nav" aria-label="Bagian kustomisasi">${[['warna','Warna'],['gaya','Gaya'],['kartu','Kartu'],['beranda','Beranda'],['putar','Pemutar'],['tonton','Tonton'],['panel','Panel'],['sidebar','Sidebar'],['tombol','Tombol'],['cadang','Cadangan']].map(([id,label])=>`<button type="button" class="btn ${openSec.has(id)?'on':''}" data-section="${id}">${label}</button>`).join('')}</nav><div class="custom">
   ${sec('warna','Warna & tema',group('Tema','theme',theme,[['light','Terang'],['dark','Gelap']])+`<div class="opt"><b>Warna aksen</b><div class="row">${Object.entries(ACCENT).map(([k,a])=>`<button type="button" class="sw ${k===u.accent?'on':''}" style="background:${a[1]}" data-k="accent" data-v="${k}" aria-label="${a[0]}" aria-pressed="${k===u.accent}"></button>`).join('')}<input type="color" id="chex" class="${u.accent==='custom'?'on':''}" value="${esc(u.hex)}" aria-label="Warna sendiri"></div></div>`
    +group('Warna mode gelap','shade',u.shade,[['std','Standar'],['amoled','Hitam pekat'],['navy','Biru malam'],['plum','Ungu malam']]))}
   ${sec('gaya','Gambar, nama & huruf',pic('wall')+pic('logo')+pic('mimg')+text('Nama aplikasi','name','VIDORA',14)+text('Judul beranda','title','Mungkin Anda suka',30)
@@ -1858,7 +1905,7 @@ function customDialog(){
    +group('Gaya tombol kategori','tabstyle',u.tabstyle,[['solid','Abu-abu'],['line','Garis tepi']])+group('Bentuk tombol kategori','tabshape',u.tabshape,[['box','Kotak'],['pill','Bulat']])
    +group('Warna kategori aktif','tabsel',u.tabsel,[['text','Putih / hitam'],['accent','Aksen']])+group('Tombol kompas','explore',u.explore,onoff)
    +parts('home')+parts('other'))}
-  ${sec('putar','Pemutar',group('Putar video berikutnya otomatis','auto',store.get('auto',true)?'on':'off',onoff)+group('Ulangi video','loop',u.loop,onoff)+group('Lanjut dari posisi terakhir','resume',u.resume,onoff)
+  ${sec('putar','Pemutar',skipEditor(u)+group('Putar video berikutnya otomatis','auto',store.get('auto',true)?'on':'off',onoff)+group('Ulangi video','loop',u.loop,onoff)+group('Lanjut dari posisi terakhir','resume',u.resume,onoff)
    +group('Kecepatan awal','speed',u.speed,['0.75','1','1.25','1.5','2'].map(x=>[x,x+'x']))+group('Timer tidur otomatis','sleep',u.sleep,[['0','Mati'],['15','15 mnt'],['30','30 mnt'],['60','60 mnt'],['90','90 mnt']]))}
   ${sec('tonton','Halaman tonton',group('Kolom pencarian di atas video','whead',u.whead,[['off','Sembunyi'],['on','Tampil']])+parts('watch'))}
   ${sec('panel','Panel samping pemutar',sidePreview(u)+group('Panel','side',u.side,onoff)+sideEditor(u)
@@ -1867,10 +1914,11 @@ function customDialog(){
    +`<div class="opt"><b>Warna latar & transparansi</b><div class="colors"><label><input type="color" id="sideBg" value="${esc(u.sideBg||'#16161a')}">Latar</label><button type="button" class="btn ${u.sideBg?'':'on'}" data-k="sidebgreset">Ikut tema</button></div><label class="salpha">Kepekatan <output>${+u.sideAlpha}%</output><input type="range" id="sideAlpha" min="0" max="100" step="5" value="${+u.sideAlpha}"></label></div>`
    +group('Gaya timer','timerStyle',u.timerStyle,[['led','Digital LED'],['ring','Lingkaran']])+group('Warna timer','timerColor',u.timerColor,[['red','Merah'],['accent','Aksen'],['green','Hijau'],['yellow','Kuning'],['white','Putih']])
    +group('Warna tulisan','sidecolor',u.sidecolor,[['white','Ikut tema'],['accent','Aksen'],['green','Hijau'],['yellow','Kuning']]))}
-  ${sec('sidebar','Sidebar & navbar bawah',navEditor(u)+group('Bentuk tombol','navshape',u.navshape,[['std','Bawaan'],['circle','Lingkaran'],['round','Lengkung'],['square','Kotak']])
+  ${sec('sidebar','Sidebar & navbar bawah',navPreview(u)+note('Ganti nama langsung di kotak, atur urutan dengan ↑ ↓, lalu pilih Tampil atau Sembunyi.')+navEditor(u)+note('Bentuk, ukuran, dan warna berlaku untuk semua tombol sidebar.')+group('Ukuran tombol','navsize',u.navsize,[['s','Kecil'],['m','Sedang'],['l','Besar']])+group('Bentuk tombol','navshape',u.navshape,[['std','Bawaan'],['circle','Lingkaran'],['round','Lengkung'],['square','Kotak']])
    +`<div class="opt"><b>Warna tombol</b><div class="colors"><label><input type="color" id="navbtn" value="${esc(u.navbtn||'#e5e7eb')}">Latar tombol</label><button type="button" class="btn ${u.navbtn?'':'on'}" data-k="navbtnreset">Ikut tema</button></div></div>`+group('Gaya navbar bawah','navstyle',u.navstyle,[['normal','Biasa'],['liquid','Liquid']])+group('Animasi saat dipilih','navanim',u.navanim,[['pop','Membesar'],['bounce','Memantul'],['wiggle','Goyang'],['off','Mati']])+`<div class="opt"><b>Warna</b><div class="colors">${[['railBg','Latar',dark?'#17171b':'#ffffff'],['railText','Ikon & teks',dark?'#9a9ca6':'#6f737c'],['railActive','Menu aktif',dark?'#ff3b47':'#e8101f']].map(([k,l,def])=>`<label><input type="color" id="${k}" value="${esc(u[k]||def)}">${l}</label>`).join('')}</div><div class="row" style="margin-top:10px">${btn('railreset','','Ikuti warna tema',false)}</div></div>`
-   +NAV.map(n=>`<div class="opt"><b>Ikon ${n[1]}</b><div class="icopick">${[...new Set([n[2],...NAVICONS[n[0]]])].map(x=>{const on=(u.navIcons?.[n[0]]||n[2])===x;return`<button type="button" class="btn ${on?'on':''}" data-k="navicon" data-n="${n[0]}" data-v="${x}" aria-label="Ikon ${x}" aria-pressed="${on}">${ic(x)}</button>`}).join('')}</div></div>`).join('')
+   +navAll(u).filter(n=>navShown(u,n[0])).map(n=>`<div class="opt"><b>Ikon ${esc(navLabel(u,n))}</b><div class="icopick">${[...new Set([n[2],...NAVICONS[n[0]]])].map(x=>{const on=(u.navIcons?.[n[0]]||n[2])===x;return`<button type="button" class="btn ${on?'on':''}" data-k="navicon" data-n="${n[0]}" data-v="${x}" aria-label="Ikon ${x}" aria-pressed="${on}">${ic(x)}</button>`}).join('')}</div></div>`).join('')
    +group('Menu bawah (HP)','nav',u.nav,[['dock','Menempel'],['float','Melayang']])+group('Tulisan di menu bawah','navtext',u.navtext,[['off','Sembunyi'],['on','Tampil']])+parts('nav'))}
+  ${sec('tombol','Bentuk & warna tombol',areaEditor(u))}
   ${sec('cadang','Cadangan pengaturan',`<div class="opt"><div class="row">${btn('export','','Simpan ke file',false)}<label class="btn">Pulihkan dari file<input type="file" id="cimp" accept=".json,application/json" hidden></label></div></div>`)}
   </div><div class="row" style="margin-top:16px"><button type="button" class="btn pri" data-k="close">Selesai</button><button type="button" class="btn" data-k="reset">Kembalikan awal</button></div>`;
   const redraw=()=>{applyUi();renderRail();const y=d.querySelector('.custom').scrollTop;customDialog();d.querySelector('.custom').scrollTop=y};
@@ -1881,6 +1929,7 @@ function customDialog(){
   d.querySelector('#sideBg').onchange=e=>save({sideBg:e.target.value});
   const al=d.querySelector('#sideAlpha');al.oninput=()=>{al.parentNode.querySelector('output').textContent=al.value+'%';store.set('ui',{...store.get('ui',{}),sideAlpha:al.value});sideApply(uiPref())};al.onchange=()=>save({sideAlpha:al.value});
   d.querySelector('#chex').onchange=e=>save({accent:'custom',hex:e.target.value});
+  d.querySelectorAll('[data-area]').forEach(i=>i.onchange=()=>save({[i.dataset.area]:i.value}));
   d.querySelectorAll('[data-nname]').forEach(i=>i.onchange=()=>save({navname:{...uiPref().navname,[i.dataset.nname]:i.value.trim()}}));
   d.querySelectorAll('[data-text]').forEach(i=>i.onchange=()=>save({[i.dataset.text]:i.value.trim()}));
   d.querySelectorAll('[data-pic]').forEach(i=>i.onchange=async()=>{const k=i.dataset.pic;
@@ -1904,6 +1953,7 @@ function customDialog(){
     if(k==='auto'){store.set('auto',v==='on');return redraw()}
     if(k==='part'){const h=uiPref().hide;return save({hide:h.includes(v)?h.filter(x=>x!==v):[...h,v]})}
     if(k==='sidebgreset')return save({sideBg:''});
+    if(k==='creset')return save({[v]:''});
     if(k==='navbtnreset')return save({navbtn:''});
     if(k==='navup'||k==='navdown'){const o=navAll(uiPref()).map(n=>n[0]),i=o.indexOf(v),j=i+(k==='navup'?-1:1);if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];return save({navorder:o})}
     if(k==='navtoggle'){const p=uiPref(),key=NAVX.some(n=>n[0]===v)?'navadd':'navhide',on=navShown(p,v);
@@ -2325,6 +2375,62 @@ html[data-navshape=square] #rail nav a{border-radius:3px}
 @media(max-width:760px){html[data-navtext=on]:not([data-navshape=std]) #rail nav a{width:52px;height:52px;font-size:9px;overflow:hidden}}
 @media(min-width:761px){html:not([data-navshape=std]) #rail.open nav a{width:100%;flex-direction:row;justify-content:flex-start;padding:0 14px;gap:12px}
 html[data-navshape=circle] #rail.open nav a{border-radius:999px}}
+/* Ukuran tombol, contoh sidebar, penjelasan */
+.custom .hint{margin:4px 0 10px;font-size:12px;line-height:1.45;color:var(--mu)}
+.nprev{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:10px;border-radius:14px;background:var(--rail-bg,var(--sf));border:1px solid var(--ln)}
+.nprev span{display:flex;flex-direction:column;align-items:center;gap:3px;width:54px;font-size:9px;text-align:center;overflow-wrap:anywhere;color:var(--rail-text,var(--mu))}
+.nprev i{display:grid;place-items:center;width:var(--nsz,48px);height:var(--nsz,48px);border-radius:14px}
+.nprev svg{width:20px;height:20px}
+html[data-navbtn] .nprev i,html:not([data-navshape=std]) .nprev i{background:var(--nav-btn)}
+.nprev .on i{background:var(--rail-active,var(--p))!important;color:#fff}
+html[data-navshape=circle] .nprev i{border-radius:50%}
+html[data-navshape=square] .nprev i{border-radius:3px}
+.art .nvb{display:grid;place-items:center;align-self:center;width:42px;height:42px;border-radius:12px;background:var(--p);color:#fff}
+.art .nvb.sh-std{background:none;color:var(--p)}.art .nvb.sh-circle{border-radius:50%}.art .nvb.sh-square{border-radius:3px}
+.art .nvb.sz-s{width:32px;height:32px}.art .nvb.sz-l{width:54px;height:54px}
+html[data-navsize=s]{--nsz:40px}html[data-navsize=l]{--nsz:56px}
+html:not([data-navshape=std]) #rail nav a{width:var(--nsz,48px);height:var(--nsz,48px)}
+html[data-navshape=std][data-navsize=s] #rail nav a svg{width:17px;height:17px}
+html[data-navshape=std][data-navsize=l] #rail nav a svg{width:27px;height:27px}
+@media(min-width:761px){html:not([data-navshape=std]) #rail.open nav a{width:100%}}
+@media(max-width:760px){html[data-navsize=s]:not([data-navshape=std]) #rail nav a{width:40px;height:40px}html[data-navsize=l]:not([data-navshape=std]) #rail nav a{width:min(56px,13vw);height:min(56px,13vw)}}
+/* Bentuk & warna tombol per bagian */
+.sample{display:flex;justify-content:center;margin:0 0 8px}.sample span{display:inline-block;padding:10px 22px;border-radius:14px;background:var(--cd);border:1px solid var(--ln);font-weight:600}
+html[data-scat=pill] :is(#tabs>*,.chips>*,.sample.sm-cat span){border-radius:999px!important}
+html[data-scat=round] :is(#tabs>*,.chips>*,.sample.sm-cat span){border-radius:12px!important}
+html[data-scat=square] :is(#tabs>*,.chips>*,.sample.sm-cat span){border-radius:3px!important}
+html[data-ccat] :is(#tabs>*,.chips>*,.sample.sm-cat span):not(.on,.pri){background:var(--ccat)!important;color:var(--fcat)!important}
+html[data-ccat] :is(#tabs>*,.chips>*,.sample.sm-cat span):not(.on,.pri) svg{color:var(--fcat)!important}
+html[data-swatch=pill] :is(.acts .btn,.wbar .chan .btn,.sample.sm-watch span){border-radius:999px!important}
+html[data-swatch=round] :is(.acts .btn,.wbar .chan .btn,.sample.sm-watch span){border-radius:12px!important}
+html[data-swatch=square] :is(.acts .btn,.wbar .chan .btn,.sample.sm-watch span){border-radius:3px!important}
+html[data-cwatch] :is(.acts .btn,.wbar .chan .btn,.sample.sm-watch span):not(.on,.pri){background:var(--cwatch)!important;color:var(--fwatch)!important}
+html[data-cwatch] :is(.acts .btn,.wbar .chan .btn,.sample.sm-watch span):not(.on,.pri) svg{color:var(--fwatch)!important}
+html[data-spanel=pill] :is(#spanel>:is(div,button):not(.shead),#spanel .shead button,.sprev .sbox>span,.sample.sm-panel span){border-radius:999px!important}
+html[data-spanel=round] :is(#spanel>:is(div,button):not(.shead),#spanel .shead button,.sprev .sbox>span,.sample.sm-panel span){border-radius:12px!important}
+html[data-spanel=square] :is(#spanel>:is(div,button):not(.shead),#spanel .shead button,.sprev .sbox>span,.sample.sm-panel span){border-radius:3px!important}
+html[data-cpanel] :is(#spanel>:is(div,button):not(.shead),#spanel .shead button,.sprev .sbox>span,.sample.sm-panel span):not(.on,.pri){background:var(--cpanel)!important;color:var(--fpanel)!important}
+html[data-cpanel] :is(#spanel>:is(div,button):not(.shead),#spanel .shead button,.sprev .sbox>span,.sample.sm-panel span):not(.on,.pri) svg{color:var(--fpanel)!important}
+html[data-smain=pill] :is(.btn:not(.tile,.acts .btn,.chan .btn),.sample.sm-main span){border-radius:999px!important}
+html[data-smain=round] :is(.btn:not(.tile,.acts .btn,.chan .btn),.sample.sm-main span){border-radius:12px!important}
+html[data-smain=square] :is(.btn:not(.tile,.acts .btn,.chan .btn),.sample.sm-main span){border-radius:3px!important}
+html[data-cmain] :is(.btn:not(.tile,.acts .btn,.chan .btn),.sample.sm-main span):not(.on,.pri){background:var(--cmain)!important;color:var(--fmain)!important}
+html[data-cmain] :is(.btn:not(.tile,.acts .btn,.chan .btn),.sample.sm-main span):not(.on,.pri) svg{color:var(--fmain)!important}
+/* Tombol sebelumnya & berikutnya */
+.pskip{display:flex;justify-content:center;gap:24px;padding:6px;flex:none}
+.pskip button{pointer-events:auto;display:grid;place-items:center;width:var(--psz,46px);height:var(--psz,46px);padding:0;border:0;border-radius:50%;background:var(--pbg);color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.3)}
+.pskip svg{width:55%;height:55%}
+html[data-psize=s]{--psz:38px}html[data-psize=l]{--psz:56px}
+html[data-pshape=round] .pskip button{border-radius:12px}html[data-pshape=square] .pskip button{border-radius:3px}
+html[data-pbtn=off] .pskip{display:none}
+html[data-pbtn=side] :is(#pbox,.pdemo) .pskip{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);gap:96px;padding:0;pointer-events:none}
+html[data-pbtn=side][data-pshow=pause] #pbox:not([data-state="2"]) .pskip{display:none}
+#pbox.moreopen .pskip{display:none}
+.pdemo{position:relative;border-radius:12px;overflow:hidden;background:#000}
+.pdemo .scr{display:grid;place-items:center;height:130px;background:linear-gradient(135deg,#334,#112)}
+.pdemo .play{display:grid;place-items:center;width:60px;height:42px;border-radius:12px;background:#f00;color:#fff}
+html[data-pshape] #op .oc :is([data-a=prev],[data-a=next]){background:var(--pbg);border-radius:50%}
+html[data-pshape=round] #op .oc :is([data-a=prev],[data-a=next]){border-radius:12px}html[data-pshape=square] #op .oc :is([data-a=prev],[data-a=next]){border-radius:3px}
 </style>
 <script>
 (()=>{
