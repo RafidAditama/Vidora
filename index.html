@@ -1650,12 +1650,13 @@ function addDialog(id){
 
 /* ---------- Kustomisasi tampilan ---------- */
 const ACCENT={merah:['Merah','#e8101f','#ffe3e5'],biru:['Biru','#0a66e8','#e0edff'],hijau:['Hijau','#0b8a4a','#dcf3e7'],ungu:['Ungu','#7b3fe4','#ece3fd'],oranye:['Oranye','#d35400','#ffeadb'],pink:['Pink','#d6247a','#fde2ef'],toska:['Toska','#00838a','#d9f2f3'],emas:['Emas','#a66f00','#fcefd0'],cokelat:['Cokelat','#8a5537','#f2e6df'],abu:['Abu-abu','#5c6370','#e8eaee']};
-const uiPref=()=>({accent:'merah',list:'big',corner:'round',anim:'on',mascot:'on',hex:'#00a2ff',lines:'2',per:'24',start:'',reopen:'on',title:'',speed:'1',loop:'off',sleep:'0',resume:'on',whead:'off',pull:'on',hide:[],tabstyle:'solid',tabshape:'box',tabsel:'text',explore:'on',navstyle:'normal',navanim:'pop',shade:'std',font:'std',size:'normal',cols:'1',nav:'dock',navtext:'off',views:'on',splash:'on',name:'',side:'on',sidepos:'mid',sidecolor:'white',sidex:'left',sidefit:'float',sidestick:'video',timerStyle:'led',timerColor:'red',sidelook:'one',sidesize:'m',sideshape:'round',sidemode:'push',sideBg:'',sideAlpha:'100',sideOrder:[],sideAdd:[],railBg:'',railText:'',railActive:'',navIcons:{},...store.get('ui',{})});
+const uiPref=()=>({accent:'merah',list:'big',corner:'round',anim:'on',mascot:'on',hex:'#00a2ff',lines:'2',per:'24',start:'',reopen:'on',title:'',speed:'1',loop:'off',sleep:'0',resume:'on',whead:'off',pull:'on',hide:[],tabstyle:'solid',tabshape:'box',tabsel:'text',explore:'on',navstyle:'normal',navanim:'pop',shade:'std',font:'std',size:'normal',cols:'1',nav:'dock',navtext:'off',views:'on',splash:'on',name:'',side:'on',sidepos:'mid',sidecolor:'white',sidex:'left',sidefit:'float',sidestick:'video',timerStyle:'led',timerColor:'red',sidelook:'one',sidesize:'m',sideshape:'round',sidemode:'push',sideBg:'',sideAlpha:'100',sideOrder:[],sideAdd:[],navshape:'std',navbtn:'',navorder:[],navhide:[],navadd:[],navname:{},railBg:'',railText:'',railActive:'',navIcons:{},...store.get('ui',{})});
 function applyUi(){
   const u=uiPref(),h=document.documentElement,a=u.accent==='custom'?['',u.hex,u.hex+'22']:ACCENT[u.accent]||ACCENT.merah,dark=h.dataset.theme==='dark';
   if(u.accent==='merah')['--p','--s','--soft'].forEach(k=>h.style.removeProperty(k));
   else{h.style.setProperty('--p',a[1]);h.style.setProperty('--s',a[1]);h.style.setProperty('--soft',dark?a[1]+'33':a[2])}
-  for(const k of['list','corner','anim','mascot','shade','font','size','cols','nav','navtext','views','splash','whead','side','sidepos','sidecolor','sidex','sidestick','timerStyle','timerColor','sidelook','sidesize','sideshape','timerStyle','timerColor','tabstyle','tabshape','tabsel','explore','navstyle','navanim'])h.dataset[k]=u[k];
+  for(const k of['list','corner','anim','mascot','shade','font','size','cols','nav','navtext','views','splash','whead','side','sidepos','sidecolor','sidex','sidestick','timerStyle','timerColor','sidelook','sidesize','sideshape','timerStyle','timerColor','tabstyle','tabshape','tabsel','explore','navstyle','navanim','navshape'])h.dataset[k]=u[k];
+  h.toggleAttribute('data-navbtn',/^#[0-9a-f]{6}$/i.test(u.navbtn));h.style.setProperty('--nav-btn',u.navbtn||'var(--soft)');
   requestAnimationFrame(navBlob);
   document.querySelectorAll('.brand span,#splash b').forEach(x=>x.textContent=u.name||'VIDORA');
   h.style.setProperty('--rail-bg',u.railBg||'var(--sf)');h.style.setProperty('--rail-text',u.railText||'var(--mu)');h.style.setProperty('--rail-active',u.railActive||'var(--p)');
@@ -1682,6 +1683,21 @@ function sideEditor(u){
 function sidePreview(u){
   const text={theme:'◐<small>Tema</small>',sleep:'30:00<small>Timer</small>',bat:'87%<small>Baterai</small>',spd:'12<small>Mbps</small>',net:'Wi-Fi<small>Jaringan</small>',clk:'08.06<small>Jam</small>',loop:'🔁<small>Ulangi</small>',auto:'⏭<small>Otomatis</small>'};
   return`<div class="sprev" aria-label="Pratinjau panel"><div class="sbox"><span class="sx">✕</span>${sideOrder(u).filter(k=>sideShown(u,k)).map(k=>`<span class="sit">${text[k]}</span>`).join('')}</div></div>`;
+}
+/* Pintasan sidebar: urutan, tampil/sembunyi, dan nama bisa diatur */
+var railFn='',railOn='';
+const NAVX=[['history','Riwayat','clock'],['favorites','Favorit','heart'],['playlists','Playlist','list-video'],['later','Nonton nanti','bookmark']];
+const navAll=u=>{const m=new Map([...NAV,...NAVX].map(n=>[n[0],n]));return[...new Set([...(Array.isArray(u.navorder)?u.navorder:[]),...m.keys()])].filter(k=>m.has(k)).map(k=>m.get(k))};
+const navShown=(u,k)=>k==='settings'||(NAVX.some(n=>n[0]===k)?u.navadd.includes(k):!u.navhide.includes(k));
+const navLabel=(u,n)=>u.navname[n[0]]||n[1];
+function renderRail(){
+  const u=uiPref(),list=navAll(u).filter(n=>navShown(u,n[0])),active=list.some(n=>n[0]===railFn)?railFn:railOn;
+  $('#rail').innerHTML=`<nav aria-label="Menu utama"><button class="tog" data-act="rail" aria-label="Buka/tutup menu">${ic('panel-left')}<span>Ciutkan</span></button>${list.map(n=>{const t=esc(navLabel(u,n));return`<a href="#/${n[0]}" class="${n[0]===active?'on':''}" aria-label="${t}" title="${t}" ${n[0]===active?'aria-current="page"':''}>${ic(u.navIcons?.[n[0]]||n[2])}<span>${t}</span></a>`}).join('')}</nav>`;
+  icons();
+}
+function navEditor(u){
+  const all=navAll(u);
+  return`<div class="opt"><b>Pintasan sidebar</b><div class="slist2">${all.map((n,i)=>{const k=n[0],on=navShown(u,k),t=esc(navLabel(u,n));return`<div class="srow"><input class="field" data-nname="${k}" maxlength="14" value="${t}" aria-label="Nama pintasan ${n[1]}" style="flex:1;min-width:0;margin:0"><button type="button" class="btn" data-k="navup" data-v="${k}" aria-label="Naikkan ${t}" ${i?'':'disabled'}>↑</button><button type="button" class="btn" data-k="navdown" data-v="${k}" aria-label="Turunkan ${t}" ${i<all.length-1?'':'disabled'}>↓</button><button type="button" class="btn ${on?'on':''}" data-k="navtoggle" data-v="${k}" aria-pressed="${on}" ${k==='settings'?'disabled':''}>${on?'Tampil':'Sembunyi'}</button></div>`}).join('')}</div></div>`;
 }
 /* Gelembung cair di belakang menu aktif (gaya Liquid); posisi lama diingat supaya meluncur */
 var blobAt=null;
@@ -1806,7 +1822,7 @@ function pvDecorate(d){
   const u=uiPref(),art=(h,c='')=>`<span class="art ${c}" aria-hidden="true">${h}</span>`;
   d.querySelectorAll('.opt').forEach(o=>{
     o.querySelectorAll('button[data-k]:not(.sw)').forEach(x=>{
-      const{k,v}=x.dataset;if(['navicon','close','reset','export','nopic','railreset','sideup','sidedown','sidetoggle','sidebgreset','sidex','sidestick','timerStyle','timerColor','sidelook','sidesize','sideshape'].includes(k))return;
+      const{k,v}=x.dataset;if(['navicon','close','reset','export','nopic','railreset','sideup','sidedown','sidetoggle','sidebgreset','navup','navdown','navtoggle','navbtnreset','navshape','sidex','sidestick','timerStyle','timerColor','sidelook','sidesize','sideshape'].includes(k))return;
       const h=k==='part'?pvPart(v,u):pvArt(k,v,u);if(!h)return;
       x.classList.add('tile');x.innerHTML=art(h)+`<em>${x.innerHTML}</em>`;x.closest('.row').classList.add('tiles');
     });
@@ -1830,7 +1846,7 @@ function customDialog(){
   const text=(title,k,ph,max)=>`<div class="opt"><b>${title}</b><input class="field" data-text="${k}" maxlength="${max}" placeholder="${ph}" value="${esc(u[k])}" style="width:100%;margin:0" aria-label="${title}"></div>`;
   const sec=(id,title,body)=>`<section class="custom-section" data-sec="${id}" ${openSec.has(id)?'':'hidden'}><h4>${title}</h4>${body}</section>`;
   d.classList.add('full');d.onclose=()=>d.classList.remove('full');
-  d.innerHTML=`<div class="chd"><h3>Kustomisasi</h3></div><nav class="custom-nav" aria-label="Bagian kustomisasi">${[['warna','Warna'],['gaya','Gaya'],['kartu','Kartu'],['beranda','Beranda'],['putar','Pemutar'],['tonton','Tonton'],['panel','Panel'],['sidebar','Navbar'],['cadang','Cadangan']].map(([id,label])=>`<button type="button" class="btn ${openSec.has(id)?'on':''}" data-section="${id}">${label}</button>`).join('')}</nav><div class="custom">
+  d.innerHTML=`<div class="chd"><h3>Kustomisasi</h3></div><nav class="custom-nav" aria-label="Bagian kustomisasi">${[['warna','Warna'],['gaya','Gaya'],['kartu','Kartu'],['beranda','Beranda'],['putar','Pemutar'],['tonton','Tonton'],['panel','Panel'],['sidebar','Sidebar'],['cadang','Cadangan']].map(([id,label])=>`<button type="button" class="btn ${openSec.has(id)?'on':''}" data-section="${id}">${label}</button>`).join('')}</nav><div class="custom">
   ${sec('warna','Warna & tema',group('Tema','theme',theme,[['light','Terang'],['dark','Gelap']])+`<div class="opt"><b>Warna aksen</b><div class="row">${Object.entries(ACCENT).map(([k,a])=>`<button type="button" class="sw ${k===u.accent?'on':''}" style="background:${a[1]}" data-k="accent" data-v="${k}" aria-label="${a[0]}" aria-pressed="${k===u.accent}"></button>`).join('')}<input type="color" id="chex" class="${u.accent==='custom'?'on':''}" value="${esc(u.hex)}" aria-label="Warna sendiri"></div></div>`
    +group('Warna mode gelap','shade',u.shade,[['std','Standar'],['amoled','Hitam pekat'],['navy','Biru malam'],['plum','Ungu malam']]))}
   ${sec('gaya','Gambar, nama & huruf',pic('wall')+pic('logo')+pic('mimg')+text('Nama aplikasi','name','VIDORA',14)+text('Judul beranda','title','Mungkin Anda suka',30)
@@ -1851,19 +1867,21 @@ function customDialog(){
    +`<div class="opt"><b>Warna latar & transparansi</b><div class="colors"><label><input type="color" id="sideBg" value="${esc(u.sideBg||'#16161a')}">Latar</label><button type="button" class="btn ${u.sideBg?'':'on'}" data-k="sidebgreset">Ikut tema</button></div><label class="salpha">Kepekatan <output>${+u.sideAlpha}%</output><input type="range" id="sideAlpha" min="0" max="100" step="5" value="${+u.sideAlpha}"></label></div>`
    +group('Gaya timer','timerStyle',u.timerStyle,[['led','Digital LED'],['ring','Lingkaran']])+group('Warna timer','timerColor',u.timerColor,[['red','Merah'],['accent','Aksen'],['green','Hijau'],['yellow','Kuning'],['white','Putih']])
    +group('Warna tulisan','sidecolor',u.sidecolor,[['white','Ikut tema'],['accent','Aksen'],['green','Hijau'],['yellow','Kuning']]))}
-  ${sec('sidebar','Navbar bawah & sidebar',group('Gaya navbar bawah','navstyle',u.navstyle,[['normal','Biasa'],['liquid','Liquid']])+group('Animasi saat dipilih','navanim',u.navanim,[['pop','Membesar'],['bounce','Memantul'],['wiggle','Goyang'],['off','Mati']])+`<div class="opt"><b>Warna</b><div class="colors">${[['railBg','Latar',dark?'#17171b':'#ffffff'],['railText','Ikon & teks',dark?'#9a9ca6':'#6f737c'],['railActive','Menu aktif',dark?'#ff3b47':'#e8101f']].map(([k,l,def])=>`<label><input type="color" id="${k}" value="${esc(u[k]||def)}">${l}</label>`).join('')}</div><div class="row" style="margin-top:10px">${btn('railreset','','Ikuti warna tema',false)}</div></div>`
+  ${sec('sidebar','Sidebar & navbar bawah',navEditor(u)+group('Bentuk tombol','navshape',u.navshape,[['std','Bawaan'],['circle','Lingkaran'],['round','Lengkung'],['square','Kotak']])
+   +`<div class="opt"><b>Warna tombol</b><div class="colors"><label><input type="color" id="navbtn" value="${esc(u.navbtn||'#e5e7eb')}">Latar tombol</label><button type="button" class="btn ${u.navbtn?'':'on'}" data-k="navbtnreset">Ikut tema</button></div></div>`+group('Gaya navbar bawah','navstyle',u.navstyle,[['normal','Biasa'],['liquid','Liquid']])+group('Animasi saat dipilih','navanim',u.navanim,[['pop','Membesar'],['bounce','Memantul'],['wiggle','Goyang'],['off','Mati']])+`<div class="opt"><b>Warna</b><div class="colors">${[['railBg','Latar',dark?'#17171b':'#ffffff'],['railText','Ikon & teks',dark?'#9a9ca6':'#6f737c'],['railActive','Menu aktif',dark?'#ff3b47':'#e8101f']].map(([k,l,def])=>`<label><input type="color" id="${k}" value="${esc(u[k]||def)}">${l}</label>`).join('')}</div><div class="row" style="margin-top:10px">${btn('railreset','','Ikuti warna tema',false)}</div></div>`
    +NAV.map(n=>`<div class="opt"><b>Ikon ${n[1]}</b><div class="icopick">${[...new Set([n[2],...NAVICONS[n[0]]])].map(x=>{const on=(u.navIcons?.[n[0]]||n[2])===x;return`<button type="button" class="btn ${on?'on':''}" data-k="navicon" data-n="${n[0]}" data-v="${x}" aria-label="Ikon ${x}" aria-pressed="${on}">${ic(x)}</button>`}).join('')}</div></div>`).join('')
    +group('Menu bawah (HP)','nav',u.nav,[['dock','Menempel'],['float','Melayang']])+group('Tulisan di menu bawah','navtext',u.navtext,[['off','Sembunyi'],['on','Tampil']])+parts('nav'))}
   ${sec('cadang','Cadangan pengaturan',`<div class="opt"><div class="row">${btn('export','','Simpan ke file',false)}<label class="btn">Pulihkan dari file<input type="file" id="cimp" accept=".json,application/json" hidden></label></div></div>`)}
   </div><div class="row" style="margin-top:16px"><button type="button" class="btn pri" data-k="close">Selesai</button><button type="button" class="btn" data-k="reset">Kembalikan awal</button></div>`;
-  const redraw=()=>{applyUi();const y=d.querySelector('.custom').scrollTop;customDialog();d.querySelector('.custom').scrollTop=y};
+  const redraw=()=>{applyUi();renderRail();const y=d.querySelector('.custom').scrollTop;customDialog();d.querySelector('.custom').scrollTop=y};
   const save=o=>{store.set('ui',{...store.get('ui',{}),...o});redraw()};
   const setTheme=t=>{document.documentElement.dataset.theme=t;store.set('theme',t);paintTheme()};
   d.querySelectorAll('[data-section]').forEach(x=>x.onclick=()=>{openSec.clear();openSec.add(x.dataset.section);customDialog();d.querySelector('.custom').scrollTop=0});
-  ['railBg','railText','railActive'].forEach(id=>d.querySelector('#'+id).onchange=e=>save({[id]:e.target.value}));
+  ['railBg','railText','railActive','navbtn'].forEach(id=>d.querySelector('#'+id).onchange=e=>save({[id]:e.target.value}));
   d.querySelector('#sideBg').onchange=e=>save({sideBg:e.target.value});
   const al=d.querySelector('#sideAlpha');al.oninput=()=>{al.parentNode.querySelector('output').textContent=al.value+'%';store.set('ui',{...store.get('ui',{}),sideAlpha:al.value});sideApply(uiPref())};al.onchange=()=>save({sideAlpha:al.value});
   d.querySelector('#chex').onchange=e=>save({accent:'custom',hex:e.target.value});
+  d.querySelectorAll('[data-nname]').forEach(i=>i.onchange=()=>save({navname:{...uiPref().navname,[i.dataset.nname]:i.value.trim()}}));
   d.querySelectorAll('[data-text]').forEach(i=>i.onchange=()=>save({[i.dataset.text]:i.value.trim()}));
   d.querySelectorAll('[data-pic]').forEach(i=>i.onchange=async()=>{const k=i.dataset.pic;
     try{localStorage.setItem('vd_'+k,JSON.stringify(await shrink(i.files[0],PICS[k][1],PICS[k][2])));redraw()}catch{toast('Foto tidak bisa dipakai. Coba foto lain.')}});
@@ -1886,6 +1904,11 @@ function customDialog(){
     if(k==='auto'){store.set('auto',v==='on');return redraw()}
     if(k==='part'){const h=uiPref().hide;return save({hide:h.includes(v)?h.filter(x=>x!==v):[...h,v]})}
     if(k==='sidebgreset')return save({sideBg:''});
+    if(k==='navbtnreset')return save({navbtn:''});
+    if(k==='navup'||k==='navdown'){const o=navAll(uiPref()).map(n=>n[0]),i=o.indexOf(v),j=i+(k==='navup'?-1:1);if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];return save({navorder:o})}
+    if(k==='navtoggle'){const p=uiPref(),key=NAVX.some(n=>n[0]===v)?'navadd':'navhide',on=navShown(p,v);
+      if(!on&&navAll(p).filter(n=>navShown(p,n[0])).length>=7)return toast('Maksimal 7 pintasan');
+      return save({[key]:p[key].includes(v)?p[key].filter(x=>x!==v):[...p[key],v]})}
     if(k==='sideup'||k==='sidedown'){const o=sideOrder(uiPref()),i=o.indexOf(v),j=i+(k==='sideup'?-1:1);if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];return save({sideOrder:o})}
     if(k==='sidetoggle'){const p=uiPref(),flip=(a,x)=>a.includes(x)?a.filter(y=>y!==x):[...a,x];
       return save(SIDE[v][2]?{hide:flip(p.hide,SIDE[v][2])}:v==='theme'?{hide:flip(p.hide,'sitheme')}:{sideAdd:flip(p.sideAdd,v)})}
@@ -1984,7 +2007,7 @@ function route(){navCount++;
  store.set('last',fn==='watch'?location.hash:'');
  document.body.classList.toggle('watching',fn==='watch');closeSug();
  const active=['search','watch','channel'].includes(fn)?null:({history:'library',favorites:'library',playlists:'library',later:'library',continue:'library',offline:'library',about:'settings','yt-playlists':'subs','yt-playlist':'subs'}[fn]??fn);
- $('#rail').innerHTML=`<nav aria-label="Menu utama"><button class="tog" data-act="rail" aria-label="Buka/tutup menu">${ic('panel-left')}<span>Ciutkan</span></button>${NAV.map(n=>`<a href="#/${n[0]}" class="${n[0]===active?'on':''}${n[0]==='offline'?' plus':''}" aria-label="${n[1]}" title="${n[1]}" ${n[0]===active?'aria-current="page"':''}>${ic(uiPref().navIcons?.[n[0]]||n[2])}<span>${n[1]}</span></a>`).join('')}</nav>`;
+ railFn=fn;railOn=active;renderRail();
  const cur=fn===''?(args[0]||''):null;
  $('#tabs').innerHTML=`<button type="button" class="explore" data-act="explore" aria-label="Jelajahi kategori">${ic('compass')}</button>`+CATS.map(c=>`<a class="tab ${cur===c[0]?'on':''}" href="#/${c[0]?'/':''}${c[0]}">${c[1]}</a>`).join('');
  $('#tabs').style.display=['','subs','following'].includes(fn)?'':'none';
@@ -2055,13 +2078,11 @@ details.sg>summary>svg{transition:transform .2s}details.sg[open]>summary>svg{tra
 .sline2 select{margin:0}
 body.shorting{overflow:hidden;background:#000!important}
 #sbtn,#spanel{display:none;position:absolute;top:50%;transform:translateY(-50%);z-index:4;color:#fff}
-#pbox:fullscreen #sbtn{display:grid;place-items:center;left:max(34px,env(safe-area-inset-left));width:44px;height:44px;padding:0;border:2px solid var(--p);border-radius:50%;background:var(--side-bg);color:var(--side-fg)}
+#pbox:fullscreen #sbtn{display:grid;place-items:center;left:12px;top:58px;transform:none;width:44px;height:44px;padding:0;border:2px solid var(--p);border-radius:50%;background:var(--side-bg);color:var(--side-fg)}
 #pbox:fullscreen.sideopen #sbtn{display:none}
 #pbox:fullscreen.sideopen #spanel{display:flex;left:0}
 html[data-side=off] :is(#sbtn,#spanel){display:none!important}
-html[data-sidepos=top] #sbtn{top:25%}
-html[data-sidepos=low] #sbtn{top:75%}
-html[data-sidex=right] #pbox:fullscreen #sbtn{left:auto;right:max(34px,env(safe-area-inset-right))}
+html[data-sidex=right] #pbox:fullscreen #sbtn{left:auto;right:12px}
 html[data-sidex=right] #pbox:fullscreen.sideopen #spanel{left:auto;right:0}
 #spanel,.sprev .sbox{flex-direction:column;gap:4px;color:var(--side-fg);font:600 13px/1.25 sans-serif;text-align:center;font-variant-numeric:tabular-nums}
 #spanel{top:50%;bottom:auto;transform:translateY(-50%);height:auto;max-height:calc(100% - 8px);box-sizing:border-box;padding:6px;overflow:hidden auto;scrollbar-width:none;justify-content:flex-start}
@@ -2293,6 +2314,17 @@ html[data-navanim=wiggle] .rail a.on svg.lucide{animation:nwiggle .6s ease}
 @media(prefers-reduced-motion:reduce){.nblob,.rail a.on svg.lucide{transition:none!important;animation:none!important}}
 @media(min-width:761px){#dlg.full[open]{padding-left:max(16px,calc(50% - 360px));padding-right:max(16px,calc(50% - 360px))}}
 
+/* Bentuk & warna tombol sidebar */
+html[data-navbtn] #rail nav a:not(.on){background:var(--nav-btn)}
+html:not([data-navshape=std]) #rail nav a{flex:0 0 auto;width:48px;height:48px;min-width:0;margin:0 auto;padding:0;gap:2px;flex-direction:column;justify-content:center;align-items:center;border-radius:14px;box-shadow:none}
+html:not([data-navshape=std]) #rail nav a:not(.on){background:var(--nav-btn)}
+html:not([data-navshape=std]) #rail nav a.on{background:var(--rail-active,var(--p));color:#fff}
+html:not([data-navshape=std]) #rail nav a:after,html:not([data-navshape=std]) #rail nav .nblob{display:none}
+html[data-navshape=circle] #rail nav a{border-radius:50%}
+html[data-navshape=square] #rail nav a{border-radius:3px}
+@media(max-width:760px){html[data-navtext=on]:not([data-navshape=std]) #rail nav a{width:52px;height:52px;font-size:9px;overflow:hidden}}
+@media(min-width:761px){html:not([data-navshape=std]) #rail.open nav a{width:100%;flex-direction:row;justify-content:flex-start;padding:0 14px;gap:12px}
+html[data-navshape=circle] #rail.open nav a{border-radius:999px}}
 </style>
 <script>
 (()=>{
@@ -2324,14 +2356,14 @@ function draw(){
 function fit(){
   vid.style.marginLeft=vid.style.marginRight='';
   if(!box.classList.contains('sideopen'))return;
-  const u=uiPref(),p=$id('spanel'),w={s:48,m:52,l:64}[u.sidesize]||52,cam=34; // cam = jarak dari tepi agar tak tertutup kamera depan
+  const u=uiPref(),p=$id('spanel'),w={s:48,m:52,l:64}[u.sidesize]||52,cam=30,sela=8; // cam = jarak dari tepi (kamera depan), sela = jarak dari video
   p.style.width=w+'px';p.style.left=p.style.right='';
   const W=box.clientWidth,H=box.clientHeight,pic=x=>Math.max(0,(x-Math.min(x,H*16/9))/2);
   let gap=pic(W);
   // hitam di samping kurang lebar: video dikecilkan sama besar di kiri & kanan
-  const need=w+cam;
+  const need=w+cam+sela;
   if(gap<need){vid.style.marginLeft=vid.style.marginRight=need+'px';gap=need+pic(W-2*need)}
-  p.style[u.sidex==='right'?'right':'left']=(u.sidestick==='edge'?cam:Math.max(cam,gap-w))+'px';
+  p.style[u.sidex==='right'?'right':'left']=(u.sidestick==='edge'?cam:Math.max(cam,gap-w-sela))+'px';
 }
 addEventListener('sidefit',fit);
 function side(on){
