@@ -245,9 +245,16 @@ body{background-image:none}
 .round{background:none;border:0}
 .round.on{color:var(--p);background:var(--soft)}
 .tabs{gap:10px;padding:2px 0}
-.tab{border:1.5px solid var(--p);color:var(--p);padding:5px 18px;font-size:12.5px}
-.tab:hover{color:var(--p)}
-.tab.on{background:var(--soft);color:var(--p);font-weight:600}
+.tabs>*{display:flex;align-items:center;justify-content:center;height:34px;border:0;border-radius:8px;background:rgba(128,128,128,.16);color:var(--tx);padding:0 12px;font-size:13.5px;font-weight:500}
+.tab:hover{color:var(--tx)}
+.tab.on{background:var(--tx);color:var(--bg)}
+.tabs .explore svg.lucide{width:20px;height:20px}
+html[data-tabshape=pill] .tabs>*{border-radius:30px}
+html[data-tabsel=accent] .tabs>.tab.on{background:var(--p);color:#fff}
+html[data-tabstyle=line] .tabs>*{background:none;border:1.5px solid var(--p);color:var(--p)}
+html[data-tabstyle=line] .tabs>.tab.on{background:var(--soft);color:var(--p);font-weight:600}
+html[data-tabstyle=line][data-tabsel=accent] .tabs>.tab.on{background:var(--p);color:#fff}
+html[data-explore=off] .tabs .explore{display:none}
 .btn.pri,.rail a.on{background:var(--p);color:#fff}
 .panel{box-shadow:var(--sh);background:var(--sf)}
 .card:hover{transform:none}
@@ -385,8 +392,11 @@ html[data-navtext=on] .rail nav a.on:after{bottom:0}
 .custom input[type=color]{width:36px;height:36px;border:0;padding:0;background:none}.custom input[type=color].on{outline:2px solid var(--tx);border-radius:8px}
 /* ========== Shorts & beranda campuran ========== */
 .mix{display:grid;gap:26px;grid-template-columns:minmax(0,1fr)}.mixh{margin-bottom:10px}
-.shorts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
-.short{position:relative;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:var(--cd)}
+.shorts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.mixh.shh{display:flex;align-items:center;gap:10px;font-size:19px}.shh svg.lucide{width:26px;height:26px;color:var(--p)}
+.short em{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.65);color:#fff;border-radius:6px;padding:2px 8px;font:600 12px/18px sans-serif}
+.sfirst>:first-child{display:none}
+.short{position:relative;aspect-ratio:2/3;border-radius:12px;overflow:hidden;background:var(--cd)}
 .short>a{display:block;height:100%}.short img{width:100%;height:100%;object-fit:cover}
 .short b{position:absolute;left:0;right:0;bottom:0;padding:34px 10px 10px;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;font-size:13px;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .short .icon{position:absolute;right:4px;top:6px;color:#fff;filter:drop-shadow(0 1px 3px #000)}
@@ -429,8 +439,9 @@ dialog.csheet{padding:0 16px 24px}
 #sfeed{position:fixed;top:0;bottom:0;left:0;right:0;z-index:30;background:#000;color:#fff}
 @media(min-width:761px){#sfeed{left:50%;right:auto;width:420px;transform:translateX(-50%)}}
 body.shorting :is(#resume,.win footer){display:none}
-.sbar{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 16px 24px;background:linear-gradient(rgba(0,0,0,.55),transparent);pointer-events:none}
-.sbar b{font:700 21px 'Plus Jakarta Sans',sans-serif}.sbar button{pointer-events:auto;color:#fff;padding:4px}.sbar svg.lucide{width:24px;height:24px}
+.sbar{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:calc(6px + env(safe-area-inset-top)) 8px 24px;background:linear-gradient(rgba(0,0,0,.55),transparent);pointer-events:none}
+.sbar-r{display:flex;gap:6px}.sbar button{pointer-events:auto;color:#fff;width:44px;height:44px;display:grid;place-items:center}.sbar svg.lucide{width:26px;height:26px;filter:drop-shadow(0 1px 3px #000)}
+.schan{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;overflow:hidden;background:#fff}.schan .avw,.schan .av{width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;object-fit:cover}
 .slist{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}
 .smsg{height:100%;display:grid;place-items:center;padding:24px;text-align:center}
 .sslide{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
@@ -551,16 +562,18 @@ async function shortVideos(pageToken){
   const d=await api('search',{part:'snippet',type:'video',q:'#shorts',videoDuration:'short',maxResults:24,videoEmbeddable:'true',regionCode:store.get('region','ID'),relevanceLanguage:'id',safeSearch:'moderate',pageToken},180);
   return{items:(await byIds(d.items.map(i=>i.id.videoId).filter(Boolean))).filter(isShort),next:d.nextPageToken};
 }
-const shortCard=v=>`<article class="short"><a href="#/shorts/${esc(v.id)}" aria-label="Putar ${esc(v.title)}"><img src="https://i.ytimg.com/vi/${esc(v.id)}/oar2.jpg" data-fb="${esc(v.thumb)}" onerror="this.onerror=null;this.src=this.dataset.fb" alt="" loading="lazy"><b>${esc(v.title)}</b></a><button class="icon" data-act="add" data-id="${esc(v.id)}" aria-label="Opsi video">${ic('ellipsis-vertical')}</button></article>`;
+const shortCard=v=>(cache[v.id]??=v,`<article class="short"><a href="#/shorts/${esc(v.id)}" aria-label="Putar ${esc(v.title)}"><img src="https://i.ytimg.com/vi/${esc(v.id)}/oar2.jpg" data-fb="${esc(v.thumb)}" onerror="this.onerror=null;this.src=this.dataset.fb" alt="" loading="lazy">${Date.now()-new Date(v.date)<1728e5?'<em>Baru</em>':''}<b>${esc(v.title)}</b></a><button class="icon" data-act="add" data-id="${esc(v.id)}" aria-label="Opsi video">${ic('ellipsis-vertical')}</button></article>`);
 const shortGrid=a=>`<div class="shorts">${a.map(shortCard).join('')}</div>`;
 // Beranda campuran: video besar, grid Shorts, dan deretan yang bisa digeser
-function mixHome(videos,shorts){
+function mixHome(videos,shorts,shortsTop){
   let i=0,j=0,out='';
   const take=n=>videos.slice(i,i+=n);
   const big=n=>{const a=take(n);if(a.length)out+=grid(a)};
-  const sh=()=>{const a=shorts.slice(j,j+=4);if(a.length)out+=`<div class="hs-shorts"><h2 class="mixh">Shorts</h2>${shortGrid(a)}</div>`};
+  const sh=()=>{const a=shorts.slice(j,j+=4);if(a.length)out+=`<div class="hs-shorts"><h2 class="mixh shh">${ic('clapperboard')}Shorts</h2>${shortGrid(a)}</div>`};
+  // bagian paling atas kadang Shorts, kadang video biasa
+  if(shortsTop)sh();
   while(i<videos.length){
-    big(1);sh();big(2);
+    big(1);if(!(shortsTop&&i===1))sh();big(2);
     const a=take(6);if(a.length)out+=`<div class="hs-slide"><h2 class="mixh">Unggulan</h2><div class="slide">${a.map(v=>card(v)).join('')}</div></div>`;
     big(2);
   }
@@ -716,7 +729,7 @@ let shortsStop=null,shortsPause=null,shortsKeep=null;
 async function shortsFeed(first){
   const t=token;P.stop();
   const root=document.createElement('div');root.id='sfeed';
-  root.innerHTML=`<div class="sbar"><b>Shorts</b><button type="button" class="sfind" aria-label="Cari">${ic('search')}</button></div><div class="slist"><div class="smsg">Memuat Shorts…</div></div>`;
+  root.innerHTML=`<div class="sbar"><button type="button" class="sback" aria-label="Kembali">${ic('arrow-left')}</button><span class="sbar-r"><button type="button" class="sfind" aria-label="Cari">${ic('search')}</button><button type="button" class="smore" data-act="add" aria-label="Opsi lainnya">${ic('ellipsis-vertical')}</button></span></div><div class="slist"><div class="smsg">Memuat Shorts…</div></div>`;
   document.body.append(root);icons();
   const nav=$('#rail').getBoundingClientRect();if(innerWidth<=760&&nav.height)root.style.bottom=Math.max(0,innerHeight-nav.top)+'px';
   const list=root.querySelector('.slist'),items=[];
@@ -727,6 +740,7 @@ async function shortsFeed(first){
   shortsStop=()=>{keep();drop();obs.disconnect();document.removeEventListener('visibilitychange',onHide);removeEventListener('pagehide',onPageHide);root.remove();shortsStop=shortsPause=shortsKeep=null};
   shortsPause=()=>{paused=true;yt?.pauseVideo?.();active?.classList.add('stopped')};
   root.querySelector('.sfind').onclick=()=>{location.hash='#/';setTimeout(()=>$('#findBtn').click(),50)};
+  root.querySelector('.sback').onclick=()=>{if(navCount>1)history.back();else location.hash='#/'};
   // tarik ke bawah di video paling atas = muat ulang
   let y0=null,dist=0,x0=0;
   const hint=()=>root.querySelector('.spull');
@@ -739,14 +753,14 @@ async function shortsFeed(first){
   list.addEventListener('touchend',()=>release(true));list.addEventListener('touchcancel',()=>release(false));
   function slide(v){
     const el=document.createElement('section'),on=v.channelId&&isFollow(v.channelId),ch=v.channelId?`#/channel/${encodeURIComponent(v.channelId)}`:'';
-    el.className='sslide';el.v=v;
+    el.className='sslide';el.v=v;cache[v.id]??=v;
     el.innerHTML=`<img class="sposter" src="https://i.ytimg.com/vi/${esc(v.id)}/oar2.jpg" data-fb="${esc(v.thumb)}" onerror="this.onerror=null;this.src=this.dataset.fb" alt="" loading="lazy"><div class="svid"></div>
      <button type="button" class="stap" aria-label="Jeda atau putar"><span class="sfast">2x ▸▸</span><span class="smute">${ic('volume-x')} Ketuk untuk suara</span></button>
      <div class="sside"><button type="button" class="${isFav(v.id)?'on':''}" data-act="fav" data-id="${esc(v.id)}" aria-label="Suka">${ic('heart')}<small>${v.likes!=null?short(v.likes):'Suka'}</small></button>
       <button type="button" data-s="cm" aria-label="Komentar">${ic('message-square-text')}<small>${v.comments!=null?short(v.comments):''}</small></button>
-      <button type="button" data-act="add" data-id="${esc(v.id)}" aria-label="Simpan">${ic('bookmark')}<small>Simpan</small></button>
-      <button type="button" data-s="share" aria-label="Bagikan">${ic('share-2')}<small>Bagikan</small></button></div>
-     <div class="sinfo"><div class="swhom">${ch?`<a href="${ch}">${avatar(v)}</a><a href="${ch}"><b>${esc(v.channel)}</b></a><button type="button" class="btn ${on?'on':''}" data-act="follow" data-ch="${esc(v.channelId)}">${ic(on?'bell-ring':'bell-plus')}${on?'Diikuti':'Ikuti'}</button>`:`<b>${esc(v.channel)}</b>`}</div><p>${esc(v.title)}</p></div><div class="sline"><i></i></div>`;
+      <button type="button" data-s="share" aria-label="Bagikan">${ic('forward')}<small>Bagikan</small></button>
+      ${ch?`<a class="schan" href="${ch}" aria-label="Channel ${esc(v.channel)}">${avatar(v)}</a>`:''}</div>
+     <div class="sinfo"><div class="swhom">${ch?`<a href="${ch}">${avatar(v)}</a><a href="${ch}"><b>${esc(v.channel)}</b></a><button type="button" class="btn ${on?'on':''}" data-act="follow" data-ch="${esc(v.channelId)}">${on?'Disubscribe':'Subscribe'}</button>`:`<b>${esc(v.channel)}</b>`}</div><p>${esc(v.title)}</p></div><div class="sline"><i></i></div>`;
     // tahan sisi kiri / kanan = 2x selama ditahan
     const tap=el.querySelector('.stap');let hold,px=0,py=0,held=false;
     const release=()=>{clearTimeout(hold);if(el.classList.contains('fast')){el.classList.remove('fast');yt?.setPlaybackRate?.(1)}};
@@ -782,7 +796,7 @@ async function shortsFeed(first){
   document.addEventListener('visibilitychange',onHide);
   addEventListener('pagehide',onPageHide,{once:true});
   async function play(el){
-    if(el===active)return;drop();active=el;paused=false;const g=gen,v=el.v;
+    if(el===active)return;drop();active=el;paused=false;const g=gen,v=el.v;root.querySelector('.smore').dataset.id=v.id;
     history.replaceState(null,'','#/shorts/'+v.id);saveHist(v);markSeen([v]);keep();
     if(items.indexOf(v)>=items.length-3)more();
     try{await loadYT()}catch{toast('Player YouTube gagal dimuat');return}
@@ -958,7 +972,11 @@ const pages={
   let shorts=[];
   if(!cat&&!uiPref().hide.includes('hshorts'))try{shorts=(await shortsMix()).items}catch{}
   if(t!==token)return;
-  await feed($('#feed'),async p=>{if(fail)throw fail;const i=p||0,size=!p&&keep?Math.max(+uiPref().per||24,pos?.n||0):+uiPref().per||24,items=list.slice(i,i+size);markSeen(items.slice(0,12));return{items,next:i+size<list.length?i+size:undefined}},{render:a=>mixHome(a,shorts)});
+  // diacak saat memuat baru; saat kembali ke Home susunannya tetap
+  const tops=store.get('hometop',{}),shortsTop=shorts.length>0&&(keep&&cat in tops?tops[cat]:Math.random()<.5);
+  store.set('hometop',{...tops,[cat]:shortsTop});
+  $('#feed').parentElement.classList.toggle('sfirst',shortsTop);
+  await feed($('#feed'),async p=>{if(fail)throw fail;const i=p||0,size=!p&&keep?Math.max(+uiPref().per||24,pos?.n||0):+uiPref().per||24,items=list.slice(i,i+size);markSeen(items.slice(0,12));return{items,next:i+size<list.length?i+size:undefined}},{render:a=>mixHome(a,shorts,shortsTop)});
   if(t!==token)return;
   if(keep&&pos)window.scrollTo(0,pos.y);
   homeCat=cat;homeLive=true;
@@ -1626,18 +1644,31 @@ function addDialog(id){
 
 /* ---------- Kustomisasi tampilan ---------- */
 const ACCENT={merah:['Merah','#e8101f','#ffe3e5'],biru:['Biru','#0a66e8','#e0edff'],hijau:['Hijau','#0b8a4a','#dcf3e7'],ungu:['Ungu','#7b3fe4','#ece3fd'],oranye:['Oranye','#d35400','#ffeadb'],pink:['Pink','#d6247a','#fde2ef'],toska:['Toska','#00838a','#d9f2f3'],emas:['Emas','#a66f00','#fcefd0'],cokelat:['Cokelat','#8a5537','#f2e6df'],abu:['Abu-abu','#5c6370','#e8eaee']};
-const uiPref=()=>({accent:'merah',list:'big',corner:'round',anim:'on',mascot:'on',hex:'#00a2ff',lines:'2',per:'24',start:'',reopen:'on',title:'',speed:'1',loop:'off',sleep:'0',resume:'on',whead:'off',pull:'on',hide:[],shade:'std',font:'std',size:'normal',cols:'1',nav:'dock',navtext:'off',views:'on',splash:'on',name:'',side:'on',sidepos:'mid',sidecolor:'white',railBg:'',railText:'',railActive:'',navIcons:{},...store.get('ui',{})});
+const uiPref=()=>({accent:'merah',list:'big',corner:'round',anim:'on',mascot:'on',hex:'#00a2ff',lines:'2',per:'24',start:'',reopen:'on',title:'',speed:'1',loop:'off',sleep:'0',resume:'on',whead:'off',pull:'on',hide:[],tabstyle:'solid',tabshape:'box',tabsel:'text',explore:'on',navstyle:'normal',navanim:'pop',shade:'std',font:'std',size:'normal',cols:'1',nav:'dock',navtext:'off',views:'on',splash:'on',name:'',side:'on',sidepos:'mid',sidecolor:'white',railBg:'',railText:'',railActive:'',navIcons:{},...store.get('ui',{})});
 function applyUi(){
   const u=uiPref(),h=document.documentElement,a=u.accent==='custom'?['',u.hex,u.hex+'22']:ACCENT[u.accent]||ACCENT.merah,dark=h.dataset.theme==='dark';
   if(u.accent==='merah')['--p','--s','--soft'].forEach(k=>h.style.removeProperty(k));
   else{h.style.setProperty('--p',a[1]);h.style.setProperty('--s',a[1]);h.style.setProperty('--soft',dark?a[1]+'33':a[2])}
-  for(const k of['list','corner','anim','mascot','shade','font','size','cols','nav','navtext','views','splash','whead','side','sidepos','sidecolor'])h.dataset[k]=u[k];
+  for(const k of['list','corner','anim','mascot','shade','font','size','cols','nav','navtext','views','splash','whead','side','sidepos','sidecolor','tabstyle','tabshape','tabsel','explore','navstyle','navanim'])h.dataset[k]=u[k];
+  requestAnimationFrame(navBlob);
   document.querySelectorAll('.brand span,#splash b').forEach(x=>x.textContent=u.name||'VIDORA');
   h.style.setProperty('--rail-bg',u.railBg||'var(--sf)');h.style.setProperty('--rail-text',u.railText||'var(--mu)');h.style.setProperty('--rail-active',u.railActive||'var(--p)');
   uiCss(u);
   const wall=safeImg(store.get('wall',''));
   if(wall){h.style.setProperty('--wall',`url("${wall}")`);h.dataset.wall='on'}else{h.style.removeProperty('--wall');delete h.dataset.wall}
 }
+/* Gelembung cair di belakang menu aktif (gaya Liquid); posisi lama diingat supaya meluncur */
+var blobAt=null;
+function navBlob(){
+  const nav=document.querySelector('#rail nav');if(!nav)return;
+  let blob=nav.querySelector('.nblob');const on=nav.querySelector('a.on');
+  if(document.documentElement.dataset.navstyle!=='liquid'||!on||!on.offsetWidth){blob?.remove();return}
+  const to={x:on.offsetLeft,y:on.offsetTop,w:on.offsetWidth,h:on.offsetHeight},put=p=>Object.assign(blob.style,{left:p.x+'px',top:p.y+'px',width:p.w+'px',height:p.h+'px'});
+  if(!blob){blob=document.createElement('i');blob.className='nblob';blob.setAttribute('aria-hidden','true');nav.prepend(blob);put(blobAt||to);void blob.offsetWidth}
+  if(blobAt&&blobAt.x!==to.x){blob.classList.remove('go');void blob.offsetWidth;blob.classList.add('go')}
+  put(to);blobAt=to;
+}
+addEventListener('resize',()=>navBlob());
 /* Bagian layar yang bisa disembunyikan: kunci:[grup, label, selector CSS] */
 const PARTS={
  avatar:['card','Foto channel','.card .meta>a'],info:['card','Nama channel & waktu','.card .meta small'],dur:['card','Durasi','.thumb .chip.dur'],
@@ -1676,7 +1707,7 @@ function customDialog(){
   const text=(title,k,ph,max)=>`<div class="opt"><b>${title}</b><input class="field" data-text="${k}" maxlength="${max}" placeholder="${ph}" value="${esc(u[k])}" style="width:100%;margin:0" aria-label="${title}"></div>`;
   const sec=(id,title,body)=>`<section class="custom-section" data-sec="${id}" ${openSec.has(id)?'':'hidden'}><h4>${title}</h4>${body}</section>`;
   d.classList.add('full');d.onclose=()=>d.classList.remove('full');
-  d.innerHTML=`<div class="chd"><h3>Kustomisasi</h3></div><nav class="custom-nav" aria-label="Bagian kustomisasi">${[['warna','Warna'],['gaya','Gaya'],['kartu','Kartu'],['beranda','Beranda'],['putar','Pemutar'],['tonton','Tonton'],['panel','Panel'],['sidebar','Sidebar'],['cadang','Cadangan']].map(([id,label])=>`<button type="button" class="btn ${openSec.has(id)?'on':''}" data-section="${id}">${label}</button>`).join('')}</nav><div class="custom">
+  d.innerHTML=`<div class="chd"><h3>Kustomisasi</h3></div><nav class="custom-nav" aria-label="Bagian kustomisasi">${[['warna','Warna'],['gaya','Gaya'],['kartu','Kartu'],['beranda','Beranda'],['putar','Pemutar'],['tonton','Tonton'],['panel','Panel'],['sidebar','Navbar'],['cadang','Cadangan']].map(([id,label])=>`<button type="button" class="btn ${openSec.has(id)?'on':''}" data-section="${id}">${label}</button>`).join('')}</nav><div class="custom">
   ${sec('warna','Warna & tema',group('Tema','theme',theme,[['light','Terang'],['dark','Gelap']])+`<div class="opt"><b>Warna aksen</b><div class="row">${Object.entries(ACCENT).map(([k,a])=>`<button type="button" class="sw ${k===u.accent?'on':''}" style="background:${a[1]}" data-k="accent" data-v="${k}" aria-label="${a[0]}" aria-pressed="${k===u.accent}"></button>`).join('')}<input type="color" id="chex" class="${u.accent==='custom'?'on':''}" value="${esc(u.hex)}" aria-label="Warna sendiri"></div></div>`
    +group('Warna mode gelap','shade',u.shade,[['std','Standar'],['amoled','Hitam pekat'],['navy','Biru malam'],['plum','Ungu malam']]))}
   ${sec('gaya','Gambar, nama & huruf',pic('wall')+pic('logo')+pic('mimg')+text('Nama aplikasi','name','VIDORA',14)+text('Judul beranda','title','Mungkin Anda suka',30)
@@ -1685,12 +1716,14 @@ function customDialog(){
   ${sec('kartu','Daftar & kartu video',group('Daftar video','list',u.list,[['big','Besar'],['compact','Ringkas']])+group('Kolom di HP (mode Besar)','cols',u.cols,[['1','1'],['2','2']])+group('Baris judul','lines',u.lines,[['1','1'],['2','2'],['3','3']])
    +group('Video per muat di beranda','per',u.per,[['12','12'],['24','24'],['48','48']])+group('Jumlah penonton','views',u.views,[['on','Tampil'],['off','Sembunyi']])+parts('card'))}
   ${sec('beranda','Beranda & menu',group('Halaman awal','start',u.start,[['','Home'],['subs','Subscription'],['library','Library']])+group('Buka lagi video terakhir','reopen',u.reopen,onoff)+group('Tarik untuk segarkan','pull',u.pull,onoff)
+   +group('Gaya tombol kategori','tabstyle',u.tabstyle,[['solid','Abu-abu'],['line','Garis tepi']])+group('Bentuk tombol kategori','tabshape',u.tabshape,[['box','Kotak'],['pill','Bulat']])
+   +group('Warna kategori aktif','tabsel',u.tabsel,[['text','Putih / hitam'],['accent','Aksen']])+group('Tombol kompas','explore',u.explore,onoff)
    +parts('home')+parts('other'))}
   ${sec('putar','Pemutar',group('Putar video berikutnya otomatis','auto',store.get('auto',true)?'on':'off',onoff)+group('Ulangi video','loop',u.loop,onoff)+group('Lanjut dari posisi terakhir','resume',u.resume,onoff)
    +group('Kecepatan awal','speed',u.speed,['0.75','1','1.25','1.5','2'].map(x=>[x,x+'x']))+group('Timer tidur otomatis','sleep',u.sleep,[['0','Mati'],['15','15 mnt'],['30','30 mnt'],['60','60 mnt'],['90','90 mnt']]))}
   ${sec('tonton','Halaman tonton',group('Kolom pencarian di atas video','whead',u.whead,[['off','Sembunyi'],['on','Tampil']])+parts('watch'))}
   ${sec('panel','Panel layar penuh',group('Panel info','side',u.side,onoff)+group('Posisi tombol & panel','sidepos',u.sidepos,[['top','Atas'],['mid','Tengah'],['low','Bawah']])+group('Warna tulisan','sidecolor',u.sidecolor,[['white','Putih'],['accent','Aksen'],['green','Hijau'],['yellow','Kuning']])+parts('side'))}
-  ${sec('sidebar','Sidebar & menu',`<div class="opt"><b>Warna</b><div class="colors">${[['railBg','Latar',dark?'#17171b':'#ffffff'],['railText','Ikon & teks',dark?'#9a9ca6':'#6f737c'],['railActive','Menu aktif',dark?'#ff3b47':'#e8101f']].map(([k,l,def])=>`<label><input type="color" id="${k}" value="${esc(u[k]||def)}">${l}</label>`).join('')}</div><div class="row" style="margin-top:10px">${btn('railreset','','Ikuti warna tema',false)}</div></div>`
+  ${sec('sidebar','Navbar bawah & sidebar',group('Gaya navbar bawah','navstyle',u.navstyle,[['normal','Biasa'],['liquid','Liquid']])+group('Animasi saat dipilih','navanim',u.navanim,[['pop','Membesar'],['bounce','Memantul'],['wiggle','Goyang'],['off','Mati']])+`<div class="opt"><b>Warna</b><div class="colors">${[['railBg','Latar',dark?'#17171b':'#ffffff'],['railText','Ikon & teks',dark?'#9a9ca6':'#6f737c'],['railActive','Menu aktif',dark?'#ff3b47':'#e8101f']].map(([k,l,def])=>`<label><input type="color" id="${k}" value="${esc(u[k]||def)}">${l}</label>`).join('')}</div><div class="row" style="margin-top:10px">${btn('railreset','','Ikuti warna tema',false)}</div></div>`
    +NAV.map(n=>`<div class="opt"><b>Ikon ${n[1]}</b><div class="icopick">${[...new Set([n[2],...NAVICONS[n[0]]])].map(x=>{const on=(u.navIcons?.[n[0]]||n[2])===x;return`<button type="button" class="btn ${on?'on':''}" data-k="navicon" data-n="${n[0]}" data-v="${x}" aria-label="Ikon ${x}" aria-pressed="${on}">${ic(x)}</button>`}).join('')}</div></div>`).join('')
    +group('Menu bawah (HP)','nav',u.nav,[['dock','Menempel'],['float','Melayang']])+group('Tulisan di menu bawah','navtext',u.navtext,[['off','Sembunyi'],['on','Tampil']])+parts('nav'))}
   ${sec('cadang','Cadangan pengaturan',`<div class="opt"><div class="row">${btn('export','','Simpan ke file',false)}<label class="btn">Pulihkan dari file<input type="file" id="cimp" accept=".json,application/json" hidden></label></div></div>`)}
@@ -1748,8 +1781,10 @@ document.addEventListener('click',async e=>{
  if(act==='unhidec'){const h=hidden();h.c=h.c.filter(c=>c.id!==b.dataset.ch);store.set('hide',h)}
  if(act==='unhidev')store.set('hide',{...hidden(),v:[]});
  if(act==='add')return addDialog(id);
+ if(act==='explore'){const d=$('#dlg');d.onclose=null;d.innerHTML=`<h3>Jelajahi</h3><div class="menu">${CATS.slice(1).map(c=>`<a class="btn" href="#//${c[0]}">${ic(c[2])}${c[1]}</a>`).join('')}</div><div class="row"><button type="button" class="btn">Tutup</button></div>`;
+  d.querySelectorAll('a,.row button').forEach(x=>x.addEventListener('click',()=>d.close()));d.showModal();icons();return}
  if(act==='sleep')return sleepDialog();
- if(act==='follow'){const ch=b.dataset.ch;b.disabled=true;await follow(ch);b.disabled=false;const on=isFollow(ch);b.classList.toggle('on',on);b.innerHTML=ic(on?'bell-ring':'bell-plus')+(on?'Diikuti':'Ikuti');icons();return}
+ if(act==='follow'){const ch=b.dataset.ch;b.disabled=true;await follow(ch);b.disabled=false;const on=isFollow(ch);b.classList.toggle('on',on);b.innerHTML=b.closest('.swhom')?(on?'Disubscribe':'Subscribe'):ic(on?'bell-ring':'bell-plus')+(on?'Diikuti':'Ikuti');icons();return}
  if(act==='unfollow'){if(!sure('Berhenti mengikuti channel ini?'))return;await follow(b.dataset.ch)}
  if(act==='check'){b.disabled=true;await check(true)}
  if(act==='perm')await Notification.requestPermission();
@@ -1802,7 +1837,8 @@ $('#sug').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 $('#q').addEventListener('blur',closeSug);
 
 /* ---------- Router ---------- */
-function route(){
+let navCount=0;
+function route(){navCount++;
  token++;homeLive=false;P.save();feedObs?.disconnect();shortsStop?.();
  const[page='',...args]=location.hash.slice(2).split('/');
  const fn=Object.hasOwn(pages,page)?page:'';
@@ -1815,8 +1851,9 @@ function route(){
  const active=['search','watch','channel'].includes(fn)?null:({history:'library',favorites:'library',playlists:'library',later:'library',continue:'library',offline:'library',about:'settings','yt-playlists':'subs','yt-playlist':'subs'}[fn]??fn);
  $('#rail').innerHTML=`<nav aria-label="Menu utama"><button class="tog" data-act="rail" aria-label="Buka/tutup menu">${ic('panel-left')}<span>Ciutkan</span></button>${NAV.map(n=>`<a href="#/${n[0]}" class="${n[0]===active?'on':''}${n[0]==='offline'?' plus':''}" aria-label="${n[1]}" title="${n[1]}" ${n[0]===active?'aria-current="page"':''}>${ic(uiPref().navIcons?.[n[0]]||n[2])}<span>${n[1]}</span></a>`).join('')}</nav>`;
  const cur=fn===''?(args[0]||''):null;
- $('#tabs').innerHTML=CATS.map(c=>`<a class="tab ${cur===c[0]?'on':''}" href="#/${c[0]?'/':''}${c[0]}">${c[1]}</a>`).join('');
+ $('#tabs').innerHTML=`<button type="button" class="explore" data-act="explore" aria-label="Jelajahi kategori">${ic('compass')}</button>`+CATS.map(c=>`<a class="tab ${cur===c[0]?'on':''}" href="#/${c[0]?'/':''}${c[0]}">${c[1]}</a>`).join('');
  $('#tabs').style.display=['','subs','following'].includes(fn)?'':'none';
+ navBlob();
  if(fn!=='search')$('#q').value='';
  window.scrollTo(0,0);
  const vw=$('#view');vw.classList.remove('enter');void vw.offsetWidth;vw.classList.add('enter');
@@ -1982,6 +2019,30 @@ dialog:not(.sheet):not(.full){max-height:calc(100dvh - 24px);overflow:auto}
 .icopick .btn{width:42px;height:42px;padding:0;justify-content:center;border-radius:12px}
 .colors{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font-size:12px}
 .colors label{display:grid;justify-items:center;gap:6px}
+
+/* ========== Navbar: animasi & gaya Liquid ========== */
+html[data-navanim=off] .rail a.on svg.lucide{animation:none}
+html[data-navanim=bounce] .rail a.on svg.lucide{animation:nbounce .6s ease}
+html[data-navanim=wiggle] .rail a.on svg.lucide{animation:nwiggle .6s ease}
+@keyframes nbounce{30%{transform:translateY(-9px)}55%{transform:translateY(0) scale(1.15,.85)}75%{transform:translateY(-3px)}}
+@keyframes nwiggle{20%{transform:rotate(-18deg)}40%{transform:rotate(14deg)}60%{transform:rotate(-9deg)}80%{transform:rotate(5deg)}}
+.nblob{display:none}
+@media(max-width:760px){
+  html[data-navstyle=liquid] :is(.rail,.rail.open){left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom))}
+  html[data-navstyle=liquid] .rail nav{position:relative;border-radius:34px;padding:6px;border:1px solid rgba(160,160,170,.35);
+    background:color-mix(in srgb,var(--rail-bg,var(--sf)) 55%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.8);backdrop-filter:blur(16px) saturate(1.8);
+    box-shadow:inset 0 1px 1px rgba(255,255,255,.35),inset 0 -1px 1px rgba(255,255,255,.12),0 8px 24px rgba(0,0,0,.28)}
+  html[data-navstyle=liquid] .rail nav a{z-index:1;background:none;border-radius:28px}
+  html[data-navstyle=liquid] .rail nav a.on{color:var(--rail-active,var(--p))}
+  html[data-navstyle=liquid] .rail nav a.on:after{display:none}
+  html[data-navstyle=liquid] .nblob{display:block;position:absolute;border-radius:28px;pointer-events:none;
+    background:color-mix(in srgb,var(--rail-active,var(--p)) 22%,transparent);box-shadow:inset 0 1px 1px rgba(255,255,255,.45),inset 0 -2px 4px rgba(255,255,255,.12);
+    transition:left .5s cubic-bezier(.34,1.45,.5,1),width .3s}
+  html[data-navstyle=liquid] .nblob.go{animation:liquid .5s ease}
+  html[data-navanim=off] .nblob{transition:none!important;animation:none!important}
+}
+@keyframes liquid{40%{transform:scale(1.35,.8)}70%{transform:scale(.92,1.08)}}
+@media(prefers-reduced-motion:reduce){.nblob,.rail a.on svg.lucide{transition:none!important;animation:none!important}}
 @media(min-width:761px){#dlg.full[open]{padding-left:max(16px,calc(50% - 360px));padding-right:max(16px,calc(50% - 360px))}}
 
 </style>
